@@ -21,11 +21,14 @@ function write(open: () => Storage, key: string, value: unknown): void {
 }
 
 const device = () => localStorage;
-/** This one empties when the tab closes, so the text does not stay on a shared computer. */
-const tab = () => sessionStorage;
+/**
+ * On the website the text goes away with the tab, so it does not stay on a shared computer. The installed app keeps it,
+ * because a phone can close an app in the background at any time.
+ */
+const draftStorage = () => (matchMedia('(display-mode: standalone)').matches ? localStorage : sessionStorage);
 
-export const loadDraft = (): Draft => read(tab, 'draft', emptyDraft);
-export const saveDraft = (draft: Draft): void => write(tab, 'draft', draft);
+export const loadDraft = (): Draft => read(draftStorage, 'draft', emptyDraft);
+export const saveDraft = (draft: Draft): void => write(draftStorage, 'draft', draft);
 
 export const loadSpellings = (): Spellings => new Map(read<[string, string][]>(device, 'spellings', []));
 export const saveSpellings = (spellings: Spellings): void => write(device, 'spellings', [...spellings]);

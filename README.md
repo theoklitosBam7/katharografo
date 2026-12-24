@@ -11,7 +11,7 @@ You type on a notebook page, and each word turns into Greek when you finish it. 
 
 You can save your words to a text file and add them again in another browser.
 
-Your text and your words stay on your device. The text is gone when you close the tab.
+Your text and your words stay on your device. On the website, the text is gone when you close the tab. The installed app keeps it until you press "New page".
 
 After the first visit, the page also opens without a connection. You can install it as an app: in Chrome and Edge with the button on the page, on an iPhone with Share and then "Add to Home Screen".
 
