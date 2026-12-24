@@ -1,9 +1,9 @@
 {
-  "extends": "./tsconfig.json",
+  "extends": "../tsconfig.json",
   "compilerOptions": {
     "lib": ["es2024", "webworker"],
     "types": []
   },
-  "include": ["app/service-worker.ts"],
+  "include": ["."],
   "exclude": []
 }

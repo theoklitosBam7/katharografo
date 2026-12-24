@@ -32,7 +32,7 @@ It leaves links, email addresses, mentions and hashtags as they are. For each wo
 
 The engine is written in [Blood](https://github.com/anomalyco/blood) and runs as WebAssembly. `src/reference-engine.ts` is a TypeScript twin. The tests compare the two, and it is the fallback if WebAssembly does not load.
 
-`app/service-worker.ts` stores the app on the device. A new version downloads in the background and starts after you close every open page of the app, so an update never touches a text that you are writing.
+`worker/service-worker.ts` stores the app on the device. A new version downloads in the background and starts after you close every open page of the app, so an update never touches a text that you are writing.
 
 ## Accuracy
 

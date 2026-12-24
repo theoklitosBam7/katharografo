@@ -19,7 +19,7 @@
     "engine": "sh scripts/build-engine.sh",
     "test": "node --test tests/*.test.ts",
     "accuracy": "node scripts/accuracy.ts",
-    "typecheck": "tsc && tsc -p tsconfig.worker.json",
+    "typecheck": "tsc && tsc -p worker",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },

@@ -13,6 +13,5 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["app", "src", "scripts", "tests", "vite.config.ts"],
-  "exclude": ["app/service-worker.ts"]
+  "include": ["app", "src", "scripts", "tests", "vite.config.ts"]
 }

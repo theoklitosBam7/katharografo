@@ -42,7 +42,7 @@ export default defineConfig({
   plugins: [listOfflineFiles()],
   build: {
     rolldownOptions: {
-      input: ['index.html', 'accuracy.html', '404.html', 'app/service-worker.ts'],
+      input: ['index.html', 'accuracy.html', '404.html', 'worker/service-worker.ts'],
       output: {
         // A service worker controls only the pages below its own address, and its name must stay the same.
         entryFileNames: ({ name }) => (name === 'service-worker' ? '[name].js' : 'assets/[name]-[hash].js'),
