@@ -1,0 +1,137 @@
+namespace katharografo
+
+// Reads the three files in data/. data/README.md describes them.
+
+@derive(Copy)
+pub struct Data {
+    dictionary: [u8]
+    english: [u8]
+    language: [u8]
+}
+
+/// Stands for the previous word of the first word in a sentence.
+pub const SENTENCE_START: u64 = 0xFFFF_FFFE
+/// The number of a word that we have never seen in a text.
+pub const UNSEEN: u64 = 0xFFFF_FFFF
+
+priv const PAIR_SHARE: f64 = 0.6
+priv const WORD_SHARE: f64 = 0.4
+pub const UNSEEN_COUNT: f64 = 0.05
+
+priv const COUNTS: u64 = 4
+
+@inline
+priv fn number(d: Data, index: u64) -> u64 {
+    let at = index * 4
+    let low = d.language[at].to_u64() | d.language[at + 1].to_u64() << 8
+    low | d.language[at + 2].to_u64() << 16 | d.language[at + 3].to_u64() << 24
+}
+
+priv fn word_count(d: Data) -> u64 { number(d, 0) }
+
+priv fn pair_count(d: Data) -> u64 { number(d, 1) }
+
+/// Where counted word `id` starts in the language file.
+priv fn text_start(d: Data, id: u64) -> u64 {
+    let words = word_count(d)
+    let offsets = COUNTS + words
+    let texts = offsets + words + 1 + words + 2 + pair_count(d) * 2
+    texts * 4 + number(d, offsets + id)
+}
+
+pub fn counted_word(d: Data, id: u64) -> [u8] { d.language[text_start(d, id)..text_start(d, id + 1)] }
+
+pub fn seen(d: Data, id: u64) -> u64 { if id == UNSEEN { 0 } else { number(d, COUNTS + id) } }
+
+priv fn pair_seen(d: Data, previous: u64, next: u64) -> u64 {
+    let words = word_count(d)
+    let rows = COUNTS + words + words + 1
+    let nexts = rows + words + 2
+    let row = if previous == SENTENCE_START { 0 } else { previous + 1 }
+    let end = number(d, rows + row + 1)
+    let low = number(d, rows + row)
+    let high = end
+    while low < high {
+        let middle = (low + high) / 2
+        if number(d, nexts + middle) < next { low = middle + 1 } else { high = middle }
+    }
+    if low < end && number(d, nexts + low) == next { number(d, nexts + pair_count(d) + low) } else { 0 }
+}
+
+/// How likely `next` is after `previous`: a mix of how often the pair and the single word appear.
+pub fn follows(d: Data, previous: u64, next: u64) -> f64 {
+    let alone = WORD_SHARE * (seen(d, next).to_f64() + UNSEEN_COUNT) / number(d, 2).to_f64()
+    if previous == UNSEEN || next == UNSEEN { return alone }
+    let before = if previous == SENTENCE_START { number(d, 3) } else { seen(d, previous) }
+    PAIR_SHARE * pair_seen(d, previous, next).to_f64() / before.to_f64() + alone
+}
+
+priv fn sound_of(word: [u8]) -> Vec<u8> { greek_sound(word) ?? [] }
+
+/// The first counted word whose sound is not before `sound`.
+pub fn first_counted(d: Data, sound: [u8]) -> u64 {
+    let low: u64 = 0
+    let high = word_count(d)
+    while low < high {
+        let middle = (low + high) / 2
+        if sound_of(counted_word(d, middle)).view_of().cmp(sound) is .Less { low = middle + 1 } else { high = middle }
+    }
+    low
+}
+
+pub fn has_sound(d: Data, id: u64, sound: [u8]) -> bool {
+    id < word_count(d) && sound_of(counted_word(d, id)).view_of().eq(sound)
+}
+
+/// The number of a Greek word that is already in small letters.
+pub fn id_of(d: Data, word: [u8]) -> u64 {
+    let .Some(sound) = greek_sound(word) else { return UNSEEN }
+    let id = first_counted(d, sound)
+    while has_sound(d, id, sound) {
+        if counted_word(d, id).eq(word) { return id }
+        id += 1
+    }
+    UNSEEN
+}
+
+/// The start of the line that holds position `at`.
+priv fn line_start(list: [u8], at: u64) -> u64 {
+    let start = at
+    while start > 0 && list[start - 1] != '\n' {
+        start -= 1
+    }
+    start
+}
+
+pub fn line_end(list: [u8], start: u64) -> u64 { std.bytes.find_byte(list, start, list.len(), '\n') }
+
+/// The start of the first dictionary line whose sound is not before `sound`.
+pub fn first_listed(d: Data, sound: [u8]) -> u64 {
+    let low: u64 = 0
+    let high = d.dictionary.len()
+    while low < high {
+        let start = line_start(d.dictionary, (low + high) / 2)
+        let end = line_end(d.dictionary, start)
+        if sound_of(d.dictionary[start..end]).view_of().cmp(sound) is .Less { low = end + 1 } else { high = start }
+    }
+    low
+}
+
+pub fn line_has_sound(d: Data, start: u64, sound: [u8]) -> bool {
+    start < d.dictionary.len() && sound_of(d.dictionary[start..line_end(d.dictionary, start)]).view_of().eq(sound)
+}
+
+pub fn is_english(d: Data, word: [u8]) -> bool {
+    let low: u64 = 0
+    let high = d.english.len()
+    while low < high {
+        let start = line_start(d.english, (low + high) / 2)
+        let end = line_end(d.english, start)
+        match d.english[start..end].cmp(word) {
+            .Equal => return true,
+            .Less => { low = end + 1 },
+            .Greater => { high = start },
+        }
+    }
+    false
+}

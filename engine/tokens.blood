@@ -1,0 +1,162 @@
+namespace katharografo
+
+/// A word to convert, as byte positions in the text.
+@derive(Copy)
+pub struct Token {
+    start: u64
+    end: u64
+    opens_sentence: bool
+    /// Spaces surround the word, or a comma or similar mark follows it.
+    alone: bool
+}
+
+pub struct Tokens {
+    words: Vec<Token>
+    question_marks: Vec<u64>
+    opens_sentence: bool = true
+}
+
+/// Finds the words to convert. Links, email addresses, mentions and hashtags are left out.
+pub fn tokenize(text: [u8]) -> Tokens {
+    let t = Tokens { words: [], question_marks: [] }
+    let at: u64 = 0
+    while at < text.len() {
+        if text[at] <= ' ' {
+            if text[at] == '\n' { t.opens_sentence = true }
+            at += 1
+            continue
+        }
+        let end = at
+        while end < text.len() && text[end] > ' ' {
+            end += 1
+        }
+        let link = link_start(text, at, end)
+        scan(text, at, link, mut t)
+        if link < end {
+            let rest = end
+            while rest > link && is_trailing_punctuation(text[rest - 1]) {
+                rest -= 1
+            }
+            scan(text, rest, end, mut t)
+        }
+        at = end
+    }
+    t
+}
+
+/// Where a link starts in a chunk without spaces, or the end of the chunk. An email address is a link from its start.
+priv fn link_start(text: [u8], from: u64, to: u64) -> u64 {
+    if is_email(text, from, to) { return from }
+    let after_letter = false
+    let at = from
+    while at < to {
+        if !after_letter {
+            if starts_with(text, at, to, "http://") || starts_with(text, at, to, "https://") { return at }
+            if starts_with(text, at, to, "www.") { return at }
+        }
+        let letter = letter_at(text, at)
+        after_letter = is_word_letter(letter.code)
+        at += letter.width
+    }
+    to
+}
+
+priv fn starts_with(text: [u8], at: u64, to: u64, prefix: str) -> bool {
+    if at + prefix.len() > to { return false }
+    for i in 0..prefix.len() {
+        if latin_lower(text[at + i]) != prefix.byte(i) { return false }
+    }
+    true
+}
+
+priv fn is_email(text: [u8], from: u64, to: u64) -> bool {
+    let sign = from + 1
+    while sign < to && text[sign] != '@' {
+        sign += 1
+    }
+    for dot in (sign + 2)..to {
+        if text[dot] == '.' && dot + 1 < to { return true }
+    }
+    false
+}
+
+priv fn is_trailing_punctuation(c: u8) -> bool {
+    match c {
+        '.' | ',' | ';' | ':' | '!' | '?' | ')' | '\'' | '"' => true,
+        _ => false,
+    }
+}
+
+priv fn is_mention_letter(code: u32) -> bool { is_word_letter(code) || code == '_' || code == '.' }
+
+priv fn mention_end(text: [u8], from: u64, to: u64) -> u64 {
+    let at = from
+    while at < to {
+        let letter = letter_at(text, at)
+        if !is_mention_letter(letter.code) { return at }
+        at += letter.width
+    }
+    at
+}
+
+priv fn letters_end(text: [u8], from: u64, to: u64) -> u64 {
+    let at = from
+    while at < to {
+        let letter = letter_at(text, at)
+        if !is_word_letter(letter.code) { return at }
+        at += letter.width
+    }
+    at
+}
+
+/// The end of a word. An apostrophe between two letters belongs to the word.
+priv fn word_end(text: [u8], from: u64, to: u64) -> u64 {
+    let end = letters_end(text, from, to)
+    while end > from && end < to {
+        let mark = letter_at(text, end)
+        if mark.code != '\'' && mark.code != '’' { return end }
+        let after = letters_end(text, end + mark.width, to)
+        if after == end + mark.width { return end }
+        end = after
+    }
+    end
+}
+
+priv fn stands_alone(text: [u8], start: u64, end: u64) -> bool {
+    if start > 0 && text[start - 1] > ' ' { return false }
+    if end == text.len() || text[end] <= ' ' { return true }
+    match text[end] {
+        ',' | ';' | ':' | '!' | '?' => true,
+        _ => false,
+    }
+}
+
+priv fn scan(text: [u8], from: u64, to: u64, mut t: Tokens) {
+    let at = from
+    while at < to {
+        let letter = letter_at(text, at)
+        let next = at + letter.width
+        if letter.code == '@' || letter.code == '#' {
+            let end = mention_end(text, next, to)
+            if end > next && text[end - 1] == '.' { t.opens_sentence = true }
+            at = end
+            continue
+        }
+        let end = word_end(text, at, to)
+        if end > at {
+            t.words.push(Token { start: at, end, opens_sentence: t.opens_sentence, alone: stands_alone(text, at, end) })
+            t.opens_sentence = false
+            at = end
+            continue
+        }
+        match letter.code {
+            '.' | '!' | ';' | '…' | '·' => { t.opens_sentence = true },
+            '?' => {
+                t.opens_sentence = true
+                t.question_marks.push(at)
+            },
+            _ => {},
+        }
+        at = next
+    }
+}

@@ -1,0 +1,346 @@
+namespace katharografo
+
+// Keeping the Latin letters must score below any known Greek word, unless the word is English.
+priv const KEEP_LATIN: f64 = 4e-11
+priv const KEEP_ENGLISH: f64 = 1.2e-4
+
+priv const MOST_OPTIONS: u64 = 24
+priv const MOST_ALTERNATIVES: u64 = 4
+
+/// One way to write a word.
+@derive(Copy)
+priv struct Choice {
+    /// Where a dictionary word starts. A word that the dictionary does not list has only an `id`.
+    line: Option<u64>
+    id: u64
+    evidence: f64
+    /// The word stays as the person typed it.
+    kept: bool
+}
+
+priv fn word_of(d: Data, c: Choice) -> [u8] {
+    if c.line is .Some(start) { d.dictionary[start..line_end(d.dictionary, start)] } else { counted_word(d, c.id) }
+}
+
+priv fn has_byte(latin: [u8], letter: u8) -> bool { std.bytes.find_byte(latin, 0, latin.len(), letter) < latin.len() }
+
+priv fn has_pair(latin: [u8], first: u8, second: u8) -> bool {
+    for i in 1..latin.len() {
+        if latin[i - 1] == first && latin[i] == second { return true }
+    }
+    false
+}
+
+/// Whether h stands alone, so not as part of th, ch or ph.
+priv fn has_single_h(latin: [u8]) -> bool {
+    for i in 0..latin.len() {
+        if latin[i] == 'h' {
+            let before = if i == 0 { ' ' } else { latin[i - 1] }
+            if before != 't' && before != 'c' && before != 'p' { return true }
+        }
+    }
+    false
+}
+
+/// Whether the Greek word has `first`, or `first` and then `second` when `second` is not 0. Accents do not matter.
+priv fn has_greek(word: [u8], first: u32, second: u32) -> bool {
+    let previous: u32 = 0
+    let at: u64 = 0
+    while at < word.len() {
+        let read = letter_at(word, at)
+        let base = greek(read.code).base
+        if second == 0 && base == first { return true }
+        if second != 0 && previous == first && base == second { return true }
+        previous = base
+        at += read.width
+    }
+    false
+}
+
+/// People who type w for ω, or h for η, tell us the spelling as well as the sound.
+priv fn spelling_evidence(latin: [u8], word: [u8]) -> f64 {
+    let evidence: f64 = 1.0
+    if has_byte(latin, 'w') && has_greek(word, 'ω', 0) { evidence *= 12.0 }
+    if has_single_h(latin) && has_greek(word, 'η', 0) { evidence *= 2.2 }
+    if has_byte(latin, 'y') && has_greek(word, 'υ', 0) { evidence *= 1.8 }
+    if has_pair(latin, 'e', 'i') && has_greek(word, 'ε', 'ι') { evidence *= 12.0 }
+    if has_pair(latin, 'o', 'i') && has_greek(word, 'ο', 'ι') { evidence *= 12.0 }
+    if has_pair(latin, 'a', 'i') && has_greek(word, 'α', 'ι') { evidence *= 12.0 }
+    evidence
+}
+
+/// Whether two words are the same when the capitals of `listed` become small letters.
+priv fn same_word(listed: [u8], small: [u8]) -> bool {
+    if listed.len() != small.len() { return false }
+    let at: u64 = 0
+    while at < listed.len() {
+        let a = letter_at(listed, at)
+        let ends_word = at > 0 && at + a.width == listed.len()
+        let lower = if a.code == 'Σ' && ends_word { 'ς' } else { greek_lower(a.code) }
+        if lower != letter_at(small, at).code { return false }
+        at += a.width
+    }
+    true
+}
+
+priv fn greek_choices(d: Data, source: [u8], alone: bool, latin: [u8]) -> Vec<Choice> {
+    let found: Vec<Choice> = []
+    for sound in latin_sounds(latin) {
+        let first = found.len()
+        let line = first_listed(d, sound)
+        while line_has_sound(d, line, sound) {
+            let end = line_end(d.dictionary, line)
+            let word = d.dictionary[line..end]
+            found.push(Choice { line: .Some(line), id: UNSEEN, evidence: spelling_evidence(latin, word), kept: false })
+            line = end + 1
+        }
+        let listed = found.len()
+        let id = first_counted(d, sound)
+        while has_sound(d, id, sound) {
+            let word = counted_word(d, id)
+            let known = first
+            while known < listed && !same_word(word_of(d, found[known]), word) {
+                known += 1
+            }
+            if known < listed {
+                found[known].id = id
+            } else {
+                found.push(Choice { line: .None, id, evidence: spelling_evidence(latin, word), kept: false })
+            }
+            id += 1
+        }
+    }
+    for word in shorthand(source, alone) {
+        found.push(Choice { line: .None, id: id_of(d, word), evidence: 1.0, kept: false })
+    }
+    found.sort_by { a, b => by_weight(d, a, b) }
+    found.truncate(MOST_OPTIONS)
+    found
+}
+
+priv fn weight(d: Data, c: Choice) -> f64 { c.evidence * (seen(d, c.id).to_f64() + UNSEEN_COUNT) }
+
+priv fn by_weight(d: Data, a: Choice, b: Choice) -> Ordering {
+    let first = weight(d, a)
+    let second = weight(d, b)
+    if first > second { .Less } else if first < second { .Greater } else { word_of(d, a).cmp(word_of(d, b)) }
+}
+
+priv fn has_latin_letter(word: [u8]) -> bool {
+    for c in word {
+        if is_latin_letter(c) { return true }
+    }
+    false
+}
+
+/// Whether the word has only Latin letters without accents, and digits, with at least one letter.
+priv fn is_plain_latin(word: [u8]) -> bool {
+    for c in word {
+        if !is_latin_letter(c) && !is_digit(c) { return false }
+    }
+    has_latin_letter(word)
+}
+
+priv fn latin_small(word: [u8]) -> Vec<u8> {
+    let small: Vec<u8> = Vec.with_capacity(word.len())
+    for c in word {
+        small.push(latin_lower(c))
+    }
+    small
+}
+
+priv fn greek_small(word: [u8]) -> std.bytes.Bytes {
+    let small = std.bytes.Bytes.with_capacity(word.len())
+    let at: u64 = 0
+    while at < word.len() {
+        let read = letter_at(word, at)
+        let _ = small.push_scalar(greek_lower(read.code))
+        at += read.width
+    }
+    small
+}
+
+priv fn choices_for(d: Data, source: [u8], alone: bool) -> Vec<Choice> {
+    if !is_plain_latin(source) {
+        return [Choice { line: .None, id: id_of(d, greek_small(source)), evidence: 1.0, kept: true }]
+    }
+    let latin = latin_small(source)
+    let choices = greek_choices(d, source, alone, latin)
+    let evidence = if is_english(d, latin) { KEEP_ENGLISH } else { KEEP_LATIN }
+    choices.push(Choice { line: .None, id: UNSEEN, evidence, kept: true })
+    choices
+}
+
+/// The position of the most likely choice for each word, for the whole text (the Viterbi algorithm).
+priv fn choose_best(d: Data, words: Vec<Token>, choices: Vec<Vec<Choice>>) -> Vec<u64> {
+    let scores: Vec<f64> = [1.0]
+    let came_from: Vec<Vec<u64>> = []
+    for at in 0..words.len() {
+        let origins: Vec<u64> = []
+        let next: Vec<f64> = []
+        let highest: f64 = 0.0
+        for choice in choices[at] {
+            let best: f64 = -1.0
+            let origin: u64 = 0
+            for i in 0..scores.len() {
+                let before = if words[at].opens_sentence { SENTENCE_START } else { choices[at - 1][i].id }
+                let reached = if choice.kept { scores[i] } else { scores[i] * follows(d, before, choice.id) }
+                if reached > best {
+                    best = reached
+                    origin = i
+                }
+            }
+            let score = best * choice.evidence
+            if score > highest { highest = score }
+            next.push(score)
+            origins.push(origin)
+        }
+        // Long texts would otherwise reach zero.
+        scores.clear()
+        for score in next {
+            scores.push(score / highest)
+        }
+        came_from.push(origins)
+    }
+    let at: u64 = 0
+    while scores[at] != 1.0 {
+        at += 1
+    }
+    let best: Vec<u64> = Vec.filled(words.len(), 0)
+    let i = words.len()
+    while i > 0 {
+        i -= 1
+        best[i] = at
+        at = came_from[i][at]
+    }
+    best
+}
+
+priv fn push_word(d: Data, mut out: std.bytes.Bytes, latin: [u8], choice: Choice) {
+    if choice.kept {
+        out.push_bytes(latin)
+        return
+    }
+    let shouted = latin.len() > 1
+    for c in latin {
+        if !is_latin_capital(c) && !is_digit(c) { shouted = false }
+    }
+    let word = word_of(d, choice)
+    let at: u64 = 0
+    while at < word.len() {
+        let read = letter_at(word, at)
+        let raised = at == 0 && is_latin_capital(latin[0])
+        let code = if shouted { greek_shout(read.code) } else if raised { greek_upper(read.code) } else { read.code }
+        let _ = out.push_scalar(code)
+        at += read.width
+    }
+}
+
+/// How well one choice fits between the words that were picked on both sides.
+priv fn likelihood(d: Data, choice: Choice, before: u64, after: Option<u64>) -> f64 {
+    let arrival = if choice.kept { choice.evidence } else { choice.evidence * follows(d, before, choice.id) }
+    if after is .Some(next) { arrival * follows(d, choice.id, next) } else { arrival }
+}
+
+priv fn describe(
+    d: Data,
+    text: [u8],
+    at: u64,
+    words: Vec<Token>,
+    choices: Vec<Vec<Choice>>,
+    best: Vec<u64>,
+    mut out: std.bytes.Bytes,
+) {
+    let word = words[at]
+    let source = text[word.start..word.end]
+    let row = choices[at].view_of()
+    let pick = best[at]
+    let before = if word.opens_sentence { SENTENCE_START } else { choices[at - 1][best[at - 1]].id }
+    let after: Option<u64> = .None
+    if at + 1 < words.len() && !words[at + 1].opens_sentence && !choices[at + 1][best[at + 1]].kept {
+        after = .Some(choices[at + 1][best[at + 1]].id)
+    }
+    let scores: Vec<f64> = []
+    let sum: f64 = 0.0
+    for choice in row {
+        let score = likelihood(d, choice, before, after)
+        scores.push(score)
+        sum += score
+    }
+    // A Latin word that is not English and has no Greek spelling is a guess, not a certainty.
+    let unknown = row.len() == 1 && has_latin_letter(source) && !is_english(d, latin_small(source))
+    out.push_u64(word.start)
+    out.push_byte('\t')
+    out.push_u64(word.end)
+    out.push_byte('\t')
+    out.push_u64(if unknown { 0 } else { (100.0 * scores[pick] / sum).to_u64() })
+    out.push_byte('\t')
+    push_word(d, mut out, source, row[pick])
+
+    scores[pick] = -1.0
+    for _ in 0..MOST_ALTERNATIVES {
+        let top: Option<u64> = .None
+        let highest: f64 = -1.0
+        for i in 0..row.len() {
+            if !row[i].kept && scores[i] > highest {
+                highest = scores[i]
+                top = .Some(i)
+            }
+        }
+        let .Some(i) = top else { break }
+        out.push_byte('\t')
+        push_word(d, mut out, source, row[i])
+        scores[i] = -1.0
+    }
+    out.push_byte('\n')
+}
+
+priv fn has_greek_letter(word: [u8]) -> bool {
+    let at: u64 = 0
+    while at < word.len() {
+        let read = letter_at(word, at)
+        if read.code >= 0x370 && read.code <= 0x3FF { return true }
+        at += read.width
+    }
+    false
+}
+
+/// Converts a text. The answer has one line for each word, with these fields between tabs:
+/// first byte, last byte + 1, certainty from 0 to 100, the output, and up to four other spellings.
+/// A line "?" and a position marks a question mark that becomes a Greek one.
+pub fn convert(d: Data, text: [u8]) -> std.bytes.Bytes {
+    let tokens = tokenize(text)
+    let choices: Vec<Vec<Choice>> = []
+    for word in tokens.words {
+        choices.push(choices_for(d, text[word.start..word.end], word.alone))
+    }
+    let best = choose_best(d, tokens.words, choices)
+    let out = std.bytes.Bytes.new()
+    let is_greek = false
+    for at in 0..tokens.words.len() {
+        describe(d, text, at, tokens.words, choices, best, mut out)
+        let word = tokens.words[at]
+        if !choices[at][best[at]].kept || has_greek_letter(text[word.start..word.end]) { is_greek = true }
+    }
+    if is_greek {
+        for mark in tokens.question_marks {
+            out.push_str("?\t")
+            out.push_u64(mark)
+            out.push_byte('\n')
+        }
+    }
+    out
+}
+
+/// Writes the answer of `convert` to `out` and returns its length. When `out` is too small, nothing is written
+/// and the caller must try again with that length.
+@export("katharografo_convert")
+pub fn export_convert(dictionary: [u8], english: [u8], language: [u8], text: [u8], mut out: [u8]) -> u32 {
+    let answer = convert(Data { dictionary, english, language }, text)
+    if answer.len() <= out.len() {
+        for i in 0..answer.len() {
+            out[i] = answer.byte(i)
+        }
+    }
+    answer.len().to_u32()
+}

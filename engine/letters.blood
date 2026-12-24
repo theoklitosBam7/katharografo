@@ -1,0 +1,124 @@
+namespace katharografo
+
+/// One character of a UTF-8 text.
+@derive(Copy)
+pub struct Letter {
+    code: u32
+    width: u64
+}
+
+pub fn letter_at(text: [u8], at: u64) -> Letter {
+    let decoded = decode(text, at)
+    // A cut character at the end of the text still has to move the reader forward.
+    if at + decoded.width > text.len() { Letter { code: 0xFFFD, width: 1 } } else { decoded }
+}
+
+priv fn decode(text: [u8], at: u64) -> Letter {
+    let first = text[at].to_u32()
+    if first < 0x80 { return Letter { code: first, width: 1 } }
+    if first < 0xE0 { return Letter { code: (first & 0x1F) << 6 | tail(text, at + 1), width: 2 } }
+    if first < 0xF0 {
+        return Letter { code: (first & 0x0F) << 12 | tail(text, at + 1) << 6 | tail(text, at + 2), width: 3 }
+    }
+    let high = (first & 0x07) << 18 | tail(text, at + 1) << 12
+    Letter { code: high | tail(text, at + 2) << 6 | tail(text, at + 3), width: 4 }
+}
+
+priv fn tail(text: [u8], at: u64) -> u32 {
+    if at < text.len() { text[at].to_u32() & 0x3F } else { 0 }
+}
+
+/// Greek and Latin letters, digits and combining accents. Other scripts pass through unchanged.
+pub fn is_word_letter(code: u32) -> bool {
+    if code < 0x80 { return is_ascii_word(code) }
+    if code < 0x250 { return code >= 0xC0 && code != 0xD7 && code != 0xF7 }
+    if code < 0x300 { return false }
+    if code <= 0x373 || code == 0x376 || code == 0x377 { return true }
+    if code >= 0x37B && code <= 0x37D { return true }
+    if code == 0x37F || code == 0x386 { return true }
+    code >= 0x388 && code <= 0x3FF || code >= 0x1F00 && code <= 0x1FFF
+}
+
+priv fn is_ascii_word(code: u32) -> bool {
+    code >= '0' && code <= '9' || code >= 'A' && code <= 'Z' || code >= 'a' && code <= 'z'
+}
+
+pub fn is_latin_capital(c: u8) -> bool { c >= 'A' && c <= 'Z' }
+
+pub fn is_latin_letter(c: u8) -> bool { is_latin_capital(c) || c >= 'a' && c <= 'z' }
+
+pub fn is_digit(c: u8) -> bool { c >= '0' && c <= '9' }
+
+pub fn latin_lower(c: u8) -> u8 { if is_latin_capital(c) { c + 32 } else { c } }
+
+/// A Greek letter without its accent. `base` is the code of the small letter, or 0 for any other character.
+@derive(Copy)
+pub struct Greek {
+    base: u32
+    accent: bool
+    diaeresis: bool
+}
+
+pub fn greek(code: u32) -> Greek {
+    if code >= 0x3B1 && code <= 0x3C9 { return Greek { base: code, accent: false, diaeresis: false } }
+    if code >= 0x391 && code <= 0x3A9 && code != 0x3A2 {
+        return Greek { base: code + 32, accent: false, diaeresis: false }
+    }
+    match code {
+        0x386 | 0x3AC => Greek { base: 0x3B1, accent: true, diaeresis: false },
+        0x388 | 0x3AD => Greek { base: 0x3B5, accent: true, diaeresis: false },
+        0x389 | 0x3AE => Greek { base: 0x3B7, accent: true, diaeresis: false },
+        0x38A | 0x3AF => Greek { base: 0x3B9, accent: true, diaeresis: false },
+        0x38C | 0x3CC => Greek { base: 0x3BF, accent: true, diaeresis: false },
+        0x38E | 0x3CD => Greek { base: 0x3C5, accent: true, diaeresis: false },
+        0x38F | 0x3CE => Greek { base: 0x3C9, accent: true, diaeresis: false },
+        0x3AA | 0x3CA => Greek { base: 0x3B9, accent: false, diaeresis: true },
+        0x3AB | 0x3CB => Greek { base: 0x3C5, accent: false, diaeresis: true },
+        0x390 => Greek { base: 0x3B9, accent: true, diaeresis: true },
+        0x3B0 => Greek { base: 0x3C5, accent: true, diaeresis: true },
+        _ => Greek { base: 0, accent: false, diaeresis: false },
+    }
+}
+
+pub fn greek_lower(code: u32) -> u32 {
+    match code {
+        0x386 => 0x3AC,
+        0x388 | 0x389 | 0x38A => code + 37,
+        0x38C => 0x3CC,
+        0x38E | 0x38F => code + 63,
+        0x3AA | 0x3AB => code + 32,
+        _ => if greek(code).base == 0 || code >= 0x3AC || code == 0x390 { code } else { code + 32 },
+    }
+}
+
+pub fn greek_upper(code: u32) -> u32 {
+    match code {
+        0x3AC => 0x386,
+        0x3AD | 0x3AE | 0x3AF => code - 37,
+        0x3CC => 0x38C,
+        0x3CD | 0x3CE => code - 63,
+        0x3C2 => 0x3A3,
+        0x390 | 0x3B0 => code,
+        _ => if greek(code).base == 0 || code < 0x3B1 { code } else { code - 32 },
+    }
+}
+
+/// Capitals carry no accent when the whole word is in capitals, but they keep the diaeresis.
+pub fn greek_shout(code: u32) -> u32 {
+    let letter = greek(code)
+    if letter.base == 0 { return code }
+    if letter.diaeresis { return if letter.base == 0x3B9 { 0x3AA } else { 0x3AB } }
+    greek_upper(letter.base)
+}
+
+test "capitals and small letters map both ways" {
+    let small = "άέήίόύώϊϋαςω"
+    let large = "ΆΈΉΊΌΎΏΪΫΑΣΩ"
+    for i in 0..12 {
+        assert greek_upper(letter_at(small, i * 2).code) == letter_at(large, i * 2).code
+    }
+    for i in 0..10 {
+        assert greek_lower(letter_at(large, i * 2).code) == letter_at(small, i * 2).code
+    }
+    assert greek_lower(0x3A3) == 0x3C3 && greek_lower(0x3A9) == 0x3C9
+}

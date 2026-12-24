@@ -1,0 +1,3 @@
+*.wasm binary
+*.bin binary
+data/dictionary.txt linguist-generated -diff

@@ -1,0 +1,29 @@
+{
+  "name": "katharografo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Turns Greeklish into clean Greek, on your own device",
+  "author": "Theoklitos Bampouris <th.bampouris@gmail.com>",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "messages": "node scripts/download-messages.ts",
+    "sources": "sh scripts/download-sources.sh",
+    "data": "node scripts/build-data.ts",
+    "engine": "sh scripts/build-engine.sh",
+    "test": "node --test tests/*.test.ts",
+    "accuracy": "node scripts/accuracy.ts",
+    "typecheck": "tsc",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "oxfmt": "^0.84.0",
+    "typescript": "~7.1.2"
+  },
+  "packageManager": "pnpm@12.30.1+sha512.d097715d3b7b03933428fe0674dbcebd8feba73d08a05d9e0280138846b4aefecf56d8bf809fca0cd7e7362f28e16cb5fdd5fcd9effd5b44269da9895d4ac7a9"
+}

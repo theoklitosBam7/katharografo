@@ -1,0 +1,222 @@
+namespace katharografo
+
+// src/sounds.ts explains these rules and holds the same tables.
+
+priv const LONGEST_WORD: u64 = 40
+priv const MOST_READINGS: u64 = 512
+
+priv fn push_all(mut to: Vec<u8>, from: str) {
+    for i in 0..from.len() {
+        to.push(from.byte(i))
+    }
+}
+
+/// Drops the silent n before x, and repeated sounds.
+priv fn fold(sound: [u8]) -> Vec<u8> {
+    let folded: Vec<u8> = Vec.with_capacity(sound.len())
+    for i in 0..sound.len() {
+        let silent = sound[i] == 'n' && i + 1 < sound.len() && sound[i + 1] == 'x'
+        let repeated = folded.len() > 0 && folded[folded.len() - 1] == sound[i]
+        if !silent && !repeated { folded.push(sound[i]) }
+    }
+    folded
+}
+
+priv fn greek_pair(first: u32, second: u32) -> str {
+    match second {
+        'υ' => match first {
+            'ο' => "u",
+            'α' => "av",
+            'ε' => "ev",
+            'η' => "iv",
+            _ => "",
+        },
+        'ι' => match first {
+            'α' => "e",
+            'ε' | 'ο' | 'υ' => "i",
+            _ => "",
+        },
+        'π' => if first == 'μ' { "b" } else { "" },
+        'τ' => if first == 'ν' { "d" } else { "" },
+        'κ' | 'γ' => if first == 'γ' { "g" } else { "" },
+        'ζ' => if first == 'τ' { "ts" } else { "" },
+        _ => "",
+    }
+}
+
+priv fn greek_single(letter: u32) -> str {
+    match letter {
+        'α' => "a",
+        'β' | 'φ' => "v",
+        'γ' => "g",
+        'δ' => "d",
+        'ε' => "e",
+        'ζ' => "z",
+        'η' | 'ι' | 'υ' => "i",
+        'θ' => "8",
+        'κ' => "k",
+        'λ' => "l",
+        'μ' => "m",
+        'ν' => "n",
+        'ξ' => "ks",
+        'ο' | 'ω' => "o",
+        'π' => "p",
+        'ρ' => "r",
+        'σ' | 'ς' => "s",
+        'τ' => "t",
+        'χ' => "x",
+        'ψ' => "ps",
+        _ => "",
+    }
+}
+
+/// The sound of a Greek word, or nothing when the word has a character that is not a modern Greek letter.
+pub fn greek_sound(word: [u8]) -> Option<Vec<u8>> {
+    let sound: Vec<u8> = Vec.with_capacity(word.len())
+    let at: u64 = 0
+    while at < word.len() {
+        let read = letter_at(word, at)
+        let letter = greek(read.code)
+        if letter.base == 0 { return .None }
+        at += read.width
+        if at < word.len() && !letter.accent && !letter.diaeresis {
+            let after = letter_at(word, at)
+            let next = greek(after.code)
+            let pair = if next.diaeresis { "" } else { greek_pair(letter.base, next.base) }
+            if pair.len() > 0 {
+                push_all(mut sound, pair)
+                at += after.width
+                continue
+            }
+        }
+        push_all(mut sound, greek_single(letter.base))
+    }
+    .Some(fold(sound))
+}
+
+priv fn latin_pair(first: u8, second: u8) -> str {
+    match second {
+        'h' => match first {
+            't' => "8",
+            'c' | 'k' => "x",
+            'p' => "v",
+            'd' => "d",
+            _ => "",
+        },
+        'u' => match first {
+            'o' => "u",
+            'a' => "av",
+            'e' => "ev",
+            _ => "",
+        },
+        'y' => match first {
+            'o' => "u",
+            'a' => "av",
+            'e' => "ev",
+            _ => "",
+        },
+        'i' => match first {
+            'a' => "e",
+            'e' | 'o' => "i",
+            _ => "",
+        },
+        'p' | 'b' => if first == 'm' { "b" } else { "" },
+        't' | 'd' => if first == 'n' { "d" } else { "" },
+        'k' => if first == 'g' { "g" } else { "" },
+        'z' => if first == 't' { "ts" } else { "" },
+        _ => "",
+    }
+}
+
+priv fn latin_single(letter: u8) -> (str, str, str) {
+    match letter {
+        'a' => ("a", "", ""),
+        'b' => ("v", "b", ""),
+        'c' => ("s", "k", ""),
+        'd' => ("d", "", ""),
+        'e' => ("e", "", ""),
+        'f' => ("v", "", ""),
+        'g' => ("g", "", ""),
+        'h' => ("i", "x", ""),
+        'i' => ("i", "", ""),
+        'j' => ("ks", "x", ""),
+        'k' => ("k", "", ""),
+        'l' => ("l", "", ""),
+        'm' => ("m", "", ""),
+        'n' => ("n", "", ""),
+        'o' | 'w' => ("o", "", ""),
+        'p' => ("p", "", ""),
+        'q' => ("8", "k", ""),
+        'r' => ("r", "", ""),
+        's' => ("s", "", ""),
+        't' => ("t", "", ""),
+        'u' => ("i", "u", "8"),
+        'v' => ("v", "n", "o"),
+        'x' => ("x", "ks", ""),
+        'y' => ("i", "g", ""),
+        'z' => ("z", "", ""),
+        '3' | '6' => ("ks", "", ""),
+        '4' => ("ps", "", ""),
+        '0' | '8' | '9' => ("8", "", ""),
+        _ => ("", "", ""),
+    }
+}
+
+priv struct Readings {
+    sound: Vec<u8>
+    count: u64
+    found: Vec<Vec<u8>>
+}
+
+priv fn read_on(latin: [u8], at: u64, sound: str, mut r: Readings) {
+    if sound.len() == 0 { return }
+    let before = r.sound.len()
+    push_all(mut r.sound, sound)
+    read(latin, at, mut r)
+    r.sound.truncate(before)
+}
+
+priv fn read(latin: [u8], at: u64, mut r: Readings) {
+    if r.count == MOST_READINGS { return }
+    if at == latin.len() {
+        r.count += 1
+        let folded = fold(r.sound)
+        for known in r.found {
+            if known.view_of().eq(folded) { return }
+        }
+        r.found.push(folded)
+        return
+    }
+    if at + 1 < latin.len() {
+        read_on(latin, at + 2, latin_pair(latin[at], latin[at + 1]), mut r)
+    }
+    let singles = latin_single(latin[at])
+    read_on(latin, at + 1, singles.0, mut r)
+    read_on(latin, at + 1, singles.1, mut r)
+    read_on(latin, at + 1, singles.2, mut r)
+}
+
+/// Every sound that a word typed in small Latin letters can stand for.
+pub fn latin_sounds(latin: [u8]) -> Vec<Vec<u8>> {
+    let r = Readings { sound: [], count: 0, found: [] }
+    if latin.len() <= LONGEST_WORD { read(latin, 0, mut r) }
+    r.found
+}
+
+test "different ways to type a word share its sound" {
+    for typed in ["efharisto", "eyxaristw", "euxaristo"] {
+        let .Some(sound) = greek_sound("ευχαριστώ") else { assert false; return }
+        let found = false
+        for candidate in latin_sounds(typed) {
+            if candidate.view_of().eq(sound) { found = true }
+        }
+        assert found
+    }
+}
+
+test "an accent or a diaeresis separates two vowels" {
+    let .Some(clock) = greek_sound("ρολόι") else { assert false; return }
+    assert std.text.from_utf8(clock)? == "roloi"
+    let .Some(may) = greek_sound("Μαΐου") else { assert false; return }
+    assert std.text.from_utf8(may)? == "maiu"
+}
