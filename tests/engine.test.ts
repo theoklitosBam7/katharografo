@@ -18,6 +18,26 @@ test('converts everyday Greeklish', () => {
   for (const [latin, greek] of Object.entries(examples)) assert.equal(convert(latin).text, greek);
 });
 
+test('puts the accents on Greek typed without them', () => {
+  const examples = {
+    'θελω να παω στη θαλασσα': 'θέλω να πάω στη θάλασσα',
+    'Δεν ξερω που ειναι το ρολοι': 'Δεν ξέρω πού είναι το ρολόι',
+    'το παιδακι που παιζει': 'το παιδάκι που παίζει',
+    'Μαιος, Αθηνα': 'Μάιος, Αθήνα',
+    'kalimera, τι κανεις?': 'καλημέρα, τι κάνεις;',
+    'ΘΕΛΩ ΝΑ ΠΑΩ': 'ΘΕΛΩ ΝΑ ΠΑΩ',
+  };
+  for (const [typed, greek] of Object.entries(examples)) assert.equal(convert(typed).text, greek);
+  // A name that no list has.
+  assert.equal(convert('ο Μπαρουτογλου').words[1]!.certainty, 0);
+});
+
+test('a person who types accents means the words without them', () => {
+  assert.equal(convert('που πας').text, 'πού πας');
+  assert.equal(convert('που πας, Μαρία').text, 'που πας, Μαρία');
+  assert.equal(convert('Μαρία, ελα εδω').text, 'Μαρία, έλα εδώ');
+});
+
 test('writes shorthand in full', () => {
   assert.equal(convert('dn kserw gt').text, 'δεν ξέρω γιατί');
   assert.equal(convert('o filos m k egw').text, 'ο φίλος μου και εγώ');
@@ -122,6 +142,12 @@ test('gives the same answer as the TypeScript twin', () => {
       " don't ",
       'καλά',
       'Άννα',
+      'θελω',
+      'ρολοι',
+      'Μαιος',
+      ' που ',
+      ' η ',
+      ...'αειουςΣγκντμπΑ'.split(''),
       'ΐ',
       'é',
       'ж',

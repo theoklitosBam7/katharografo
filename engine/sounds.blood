@@ -168,6 +168,15 @@ priv struct Readings {
     found: Vec<Vec<u8>>
 }
 
+priv fn finish(mut r: Readings) {
+    r.count += 1
+    let folded = fold(r.sound)
+    for known in r.found {
+        if known.view_of().eq(folded) { return }
+    }
+    r.found.push(folded)
+}
+
 priv fn read_on(latin: [u8], at: u64, sound: str, mut r: Readings) {
     if sound.len() == 0 { return }
     let before = r.sound.len()
@@ -179,12 +188,7 @@ priv fn read_on(latin: [u8], at: u64, sound: str, mut r: Readings) {
 priv fn read(latin: [u8], at: u64, mut r: Readings) {
     if r.count == MOST_READINGS { return }
     if at == latin.len() {
-        r.count += 1
-        let folded = fold(r.sound)
-        for known in r.found {
-            if known.view_of().eq(folded) { return }
-        }
-        r.found.push(folded)
+        finish(mut r)
         return
     }
     if at + 1 < latin.len() {
@@ -200,6 +204,42 @@ priv fn read(latin: [u8], at: u64, mut r: Readings) {
 pub fn latin_sounds(latin: [u8]) -> Vec<Vec<u8>> {
     let r = Readings { sound: [], count: 0, found: [] }
     if latin.len() <= LONGEST_WORD { read(latin, 0, mut r) }
+    r.found
+}
+
+priv fn read_greek_on(word: [u8], at: u64, sound: str, mut r: Readings) {
+    let before = r.sound.len()
+    push_all(mut r.sound, sound)
+    read_greek(word, at, mut r)
+    r.sound.truncate(before)
+}
+
+priv fn read_greek(word: [u8], at: u64, mut r: Readings) {
+    if r.count == MOST_READINGS { return }
+    if at == word.len() {
+        finish(mut r)
+        return
+    }
+    let letter = letter_at(word, at)
+    let after = at + letter.width
+    if after < word.len() {
+        let next = letter_at(word, after)
+        let pair = greek_pair(letter.code, next.code)
+        if pair.len() > 0 {
+            read_greek_on(word, after + next.width, pair, mut r)
+            // Only two vowels can be apart, as in ρολόι.
+            if next.code != 'ι' && next.code != 'υ' { return }
+        }
+    }
+    read_greek_on(word, after, greek_single(letter.code), mut r)
+}
+
+/// Every sound that a Greek word typed in small letters without accents can stand for.
+/// Its missing accent may separate two vowels.
+pub fn unaccented_sounds(word: [u8]) -> Vec<Vec<u8>> {
+    let r = Readings { sound: [], count: 0, found: [] }
+    // Each Greek letter takes two bytes.
+    if word.len() <= LONGEST_WORD * 2 { read_greek(word, 0, mut r) }
     r.found
 }
 

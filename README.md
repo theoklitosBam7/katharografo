@@ -4,6 +4,7 @@ Katharografo (καθαρογράφω, "I write the clean copy") turns Greeklish 
 
 ```
 thelo na pao sti thalassa   →   θέλω να πάω στη θάλασσα
+θελω να παω στη θαλασσα     →   θέλω να πάω στη θάλασσα
 ```
 
 You type on a notebook page, and each word turns into Greek when you finish it. A red line marks the words that the engine is less sure about. Click a word to choose another spelling. The page remembers your choice for names and rare words, but for everyday words such as της and τις the choice counts only in that place.
@@ -18,6 +19,8 @@ Your text and your words stay on your device. The text is gone when you close th
 2. It looks up every Greek word with that sound.
 3. It adds the full words for common shorthand, such as δεν for `dn` and και for `k`.
 4. It picks the row of words that fits the sentence best, from how often words and word pairs appear in real texts.
+
+For Greek typed without accents, it looks only for words with the same letters. If the text already has accents, a word that is correct without one, such as που, stays as it is.
 
 It keeps English words. Short ones such as `to` and `me` are also Greeklish, so the words around them decide.
 
@@ -40,10 +43,13 @@ When two people transliterated the same message, 8.6% of their words differed, s
 
 We used the Gazzetta messages to improve the typing rules and choose the shorthand words. An earlier prototype and the English rules were tuned on all three sets, so none of them is a fully independent test.
 
+We also removed the accents from the human versions of these messages and let the engine put them back. 4.1% of the words came back different.
+
 Known limits:
 
 - Names and slang that the engine does not know stay in Latin letters.
 - Some English words that sound like Greek ones still become Greek, such as `boss` (φως) and a sentence that starts with `My` (Μη).
+- A Greek word joined to another by an apostrophe, such as σ’αγαπω, does not get its accent.
 
 ## Development
 

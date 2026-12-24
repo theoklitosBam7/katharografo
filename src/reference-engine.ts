@@ -2,7 +2,7 @@
 // WebAssembly does not load. Both use only +, *, / and comparisons on doubles, so their results are identical.
 import { matchCase, rewrite, type Convert, type EngineData, type Word } from './conversion.ts';
 import { shorthand } from './shorthand.ts';
-import { greekSound, latinSounds } from './sounds.ts';
+import { greekSound, latinSounds, unaccentedSounds } from './sounds.ts';
 
 interface Option {
   word: string;
@@ -109,6 +109,11 @@ function tokenize(text: string): Tokens {
   return { words, questionMarks };
 }
 
+const UNACCENTED_GREEK = /^[Α-Ωα-ω]+$/;
+const GREEK_CAPITALS = /^[Α-Ω]{2,}$/;
+const GREEK_ACCENT = /[άέήίόύώΐΰ]/i;
+const TWO_VOWELS = /[αεηιουω].*[αεηιουω]/i;
+
 const plain = (word: string): string => word.normalize('NFD').replace(/[\u0301\u0308]/g, '');
 
 /** People who type w for ω, or h for η, tell us the spelling as well as the sound. */
@@ -188,19 +193,23 @@ export function createReferenceEngine(data: EngineData): Convert {
     return UNSEEN;
   }
 
-  function greekOptions({ source, alone }: Token, latin: string): Option[] {
+  /** The Greek words for a word in small letters. A word in Greek letters lacks only its accents. */
+  function greekOptions({ source, alone }: Token, typed: string, isGreek: boolean): Option[] {
     const found = new Map<string, Option>();
-    for (const sound of latinSounds(latin)) {
+    const fits = (word: string): boolean => !isGreek || plain(word.toLowerCase()) === typed;
+    for (const sound of isGreek ? unaccentedSounds(typed) : latinSounds(typed)) {
       for (const i of findSound(dictionary.length, at => dictionary[at]!, sound)) {
         const word = dictionary[i]!;
-        const evidence = spellingEvidence(latin, word);
+        if (!fits(word)) continue;
+        const evidence = spellingEvidence(typed, word);
         found.set(word.toLowerCase(), { word, id: UNSEEN, evidence, ...GREEK });
       }
       for (const id of findSound(wordCount, countedWord, sound)) {
         const word = countedWord(id);
+        if (!fits(word)) continue;
         const listed = found.get(word);
         if (listed) listed.id = id;
-        else found.set(word, { word, id, evidence: spellingEvidence(latin, word), ...GREEK });
+        else found.set(word, { word, id, evidence: spellingEvidence(typed, word), ...GREEK });
       }
     }
     for (const word of shorthand(source, alone)) found.set(word, { word, id: idOf(word), evidence: 1, ...GREEK });
@@ -210,22 +219,33 @@ export function createReferenceEngine(data: EngineData): Convert {
       .slice(0, MOST_OPTIONS);
   }
 
-  function optionsFor(token: Token): Option[] {
+  function isListed(word: string): boolean {
+    for (const i of findSound(dictionary.length, at => dictionary[at]!, greekSound(word)!)) {
+      if (dictionary[i] === word) return true;
+    }
+    return false;
+  }
+
+  function optionsFor(token: Token, hasAccents: boolean): Option[] {
     const word = Array.from(token.source, letter => letter.toLowerCase())
       .join('')
       .replaceAll('’', "'");
     const plainLatin = /^[a-z0-9]*[a-z][a-z0-9]*$/.test(word);
+    // Greek in capitals has no accents. A person who types accents means που and not πού.
+    const unaccented =
+      UNACCENTED_GREEK.test(token.source) && !GREEK_CAPITALS.test(token.source) && !(hasAccents && isListed(word));
+    const converts = plainLatin || unaccented;
     const kept: Option = {
       word,
-      id: plainLatin ? UNSEEN : idOf(word),
-      evidence: plainLatin ? KEEP_LATIN : 1,
+      id: converts ? UNSEEN : idOf(word),
+      evidence: converts ? KEEP_LATIN : 1,
       kept: true,
       english: english.has(word),
       isI: word === 'i',
       followsI: english.has(`i ${word}`),
     };
     if (kept.english) kept.evidence = word.length > 3 ? KEEP_ENGLISH : KEEP_SHORT_ENGLISH;
-    return plainLatin ? [...greekOptions(token, word), kept] : [kept];
+    return converts ? [...greekOptions(token, word, unaccented), kept] : [kept];
   }
 
   /** How well `option` fits after `before`. */
@@ -285,8 +305,9 @@ export function createReferenceEngine(data: EngineData): Convert {
     };
     const scored = row.map(option => ({ option, score: likelihood(option) }));
     const sum = scored.reduce((all, { score }) => all + score, 0);
-    // A Latin word that is not English and has no Greek spelling is a guess, not a certainty.
-    const unknown = row.length === 1 && /[a-z]/i.test(source) && !pick.english;
+    // A word that is not English and has no Greek spelling is a guess, not a certainty.
+    const lacksAccent = pick.evidence === KEEP_LATIN && TWO_VOWELS.test(source);
+    const unknown = row.length === 1 && !pick.english && (/[a-z]/i.test(source) || lacksAccent);
     return {
       start,
       end,
@@ -303,7 +324,8 @@ export function createReferenceEngine(data: EngineData): Convert {
 
   return text => {
     const { words: tokens, questionMarks } = tokenize(text);
-    const options = tokens.map(optionsFor);
+    const hasAccents = tokens.some(({ source }) => GREEK_ACCENT.test(source));
+    const options = tokens.map(token => optionsFor(token, hasAccents));
     const best = chooseBest(tokens, options);
     const words = tokens.map((_, at) => describe(at, tokens, options, best));
     const isGreek = words.some(word => /[Ͱ-Ͽ]/.test(word.output));

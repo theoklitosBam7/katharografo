@@ -147,23 +147,36 @@ export function greekSound(word: string): string | null {
   return fold(sound);
 }
 
-/** Every sound that a word typed in Latin letters can stand for. */
-export function latinSounds(word: string): Set<string> {
+/** Every way to read the letters of a word, one at a time or in pairs. */
+function allSounds(
+  letters: string,
+  pairs: Record<string, string>,
+  singles: (letter: string, next: string) => string[],
+): Set<string> {
   const sounds = new Set<string>();
-  const latin = word.toLowerCase();
-  if (latin.length > LONGEST_WORD) return sounds;
+  if (letters.length > LONGEST_WORD) return sounds;
   let readings = 0;
   const read = (at: number, sound: string): void => {
     if (readings === MOST_READINGS) return;
-    if (at === latin.length) {
+    if (at === letters.length) {
       readings++;
       sounds.add(fold(sound));
       return;
     }
-    const pair = LATIN_PAIRS[latin.slice(at, at + 2)];
+    const pair = pairs[letters.slice(at, at + 2)];
     if (pair) read(at + 2, sound + pair);
-    for (const single of LATIN_LETTERS[latin[at]!] ?? []) read(at + 1, sound + single);
+    for (const single of singles(letters[at]!, letters[at + 1] ?? '')) read(at + 1, sound + single);
   };
   read(0, '');
   return sounds;
 }
+
+/** Every sound that a word typed in Latin letters can stand for. */
+export const latinSounds = (word: string): Set<string> =>
+  allSounds(word.toLowerCase(), LATIN_PAIRS, letter => LATIN_LETTERS[letter] ?? []);
+
+/** Every sound that a Greek word typed without accents can stand for. Its missing accent may separate two vowels. */
+export const unaccentedSounds = (word: string): Set<string> =>
+  allSounds(word, GREEK_PAIRS, (letter, next) =>
+    GREEK_PAIRS[letter + next] && !/[ιυ]/.test(next) ? [] : [GREEK_LETTERS[letter]!],
+  );

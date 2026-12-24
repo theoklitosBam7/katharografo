@@ -1,7 +1,7 @@
 import { matchCase, type Convert, type Word } from '../src/conversion.ts';
 import type { Pick } from './draft.ts';
 
-/** From the word in small Latin letters to the spelling that this person wants for it. */
+/** From the typed word in small letters to the spelling that this person wants for it. */
 export type Spellings = Map<string, string>;
 
 export interface ShownWord extends Word {
@@ -96,15 +96,17 @@ const LETTERS: [string, string][] = [
   ['9', 'θ'],
 ];
 
-/** Spells an unknown name letter by letter, with the accent on each syllable where Greek allows it. */
+/** Spells an unknown name, typed in Greeklish or without accents, letter by letter, with the accent on each syllable where Greek allows it. */
 export function guessSpellings(typed: string): string[] {
   let rest = typed.toLowerCase();
   let greek = '';
   while (rest) {
-    const match = LETTERS.find(([latin]) => rest.startsWith(latin));
-    if (!match) return [];
-    greek += match[1];
-    rest = rest.slice(match[0].length);
+    const [typedLetters, letters] = /^[α-ω]/.test(rest)
+      ? [rest[0]!, rest[0]!]
+      : (LETTERS.find(([latin]) => rest.startsWith(latin)) ?? []);
+    if (!typedLetters) return [];
+    greek += letters;
+    rest = rest.slice(typedLetters.length);
   }
   // Names of men, such as Spanoulis, end in -ης.
   greek = greek.replace(/ισ$/, 'ης').replace(/σ$/, 'ς');

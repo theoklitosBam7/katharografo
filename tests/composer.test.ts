@@ -87,5 +87,6 @@ test('offers spellings for a name that the engine does not know', () => {
   assert.deepEqual(guessSpellings('Spanoulis'), ['Σπανούλης', 'Σπανουλής', 'Σπάνουλης']);
   assert.equal(guessSpellings('Papadopoulos')[0], 'Παπαδόπουλος');
   assert.deepEqual(guessSpellings('mpla'), ['μπλα']);
+  assert.deepEqual(guessSpellings('Μητρογλου'), ['Μητρόγλου', 'Μητρογλού', 'Μήτρογλου']);
   assert.deepEqual(guessSpellings('caf\u00e9'), []);
 });

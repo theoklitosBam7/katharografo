@@ -124,6 +124,18 @@ pub fn line_has_sound(d: Data, start: u64, sound: [u8]) -> bool {
     start < d.dictionary.len() && sound_of(d.dictionary[start..line_end(d.dictionary, start)]).view_of().eq(sound)
 }
 
+/// Whether the dictionary lists a Greek word that is in small letters.
+pub fn is_listed(d: Data, word: [u8]) -> bool {
+    let .Some(sound) = greek_sound(word) else { return false }
+    let start = first_listed(d, sound)
+    while line_has_sound(d, start, sound) {
+        let end = line_end(d.dictionary, start)
+        if d.dictionary[start..end].eq(word) { return true }
+        start = end + 1
+    }
+    false
+}
+
 pub fn is_english(d: Data, word: [u8]) -> bool {
     let low: u64 = 0
     let high = d.english.len()

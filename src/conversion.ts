@@ -27,11 +27,11 @@ export interface Conversion {
 export type Convert = (text: string) => Conversion;
 
 /** Gives a Greek word the capitals of the word that was typed. */
-export function matchCase(latin: string, greek: string): string {
-  if (/^[A-Z0-9]{2,}$/.test(latin)) {
+export function matchCase(typed: string, greek: string): string {
+  if (/^[A-ZΑ-Ω0-9]{2,}$/.test(typed)) {
     return greek.normalize('NFD').replaceAll('\u0301', '').normalize('NFC').toUpperCase();
   }
-  return /^[A-Z]/.test(latin) ? greek[0]!.toUpperCase() + greek.slice(1) : greek;
+  return /^[A-ZΑ-Ω]/.test(typed) ? greek[0]!.toUpperCase() + greek.slice(1) : greek;
 }
 
 /** Puts the converted words in the text. The Greek question mark is a semicolon. */

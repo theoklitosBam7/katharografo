@@ -61,7 +61,7 @@ pub struct Greek {
 
 pub fn greek(code: u32) -> Greek {
     if code >= 0x3B1 && code <= 0x3C9 { return Greek { base: code, accent: false, diaeresis: false } }
-    if code >= 0x391 && code <= 0x3A9 && code != 0x3A2 {
+    if is_greek_capital(code) {
         return Greek { base: code + 32, accent: false, diaeresis: false }
     }
     match code {
@@ -79,6 +79,8 @@ pub fn greek(code: u32) -> Greek {
         _ => Greek { base: 0, accent: false, diaeresis: false },
     }
 }
+
+pub fn is_greek_capital(code: u32) -> bool { code >= 0x391 && code <= 0x3A9 && code != 0x3A2 }
 
 pub fn greek_lower(code: u32) -> u32 {
     match code {

@@ -88,6 +88,7 @@ function showWord(word: ShownWord): HTMLElement {
   button.dataset.typed = word.typed;
   if (word.doubtful) button.classList.add('doubtful');
   if (word.output === word.typed) button.classList.add('kept');
+  if (/[a-z]/i.test(word.output)) button.classList.add('latin');
   button.setAttribute('aria-label', word.doubtful ? `${word.output}, ${t.wordToCheck}` : word.output);
   return button;
 }

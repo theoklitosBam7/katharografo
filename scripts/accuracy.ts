@@ -125,6 +125,23 @@ function scoreSet(convert: Convert, set: TestSet): SetScore {
   return score;
 }
 
+/** Removes the accents from the human versions and counts the words that do not come back the same. */
+function wrongAccents(convert: Convert, sets: TestSet[]): number {
+  let words = 0;
+  let wrong = 0;
+  for (const line of sets.flatMap(set => readLines(set.greek))) {
+    const right = line.normalize('NFC');
+    // Without accents each letter keeps its place, so a word has the same position in both texts.
+    for (const { start, end, output } of convert(withoutAccents(right).normalize('NFC')).words) {
+      const word = right.slice(start, end).toLowerCase();
+      if (!/^[α-ωά-ώΐΰ]+$/.test(word)) continue;
+      words++;
+      if (output.toLowerCase() !== word) wrong++;
+    }
+  }
+  return percent(wrong, words);
+}
+
 const convert = await loadEngine();
 const scores = TEST_SETS.map(set => ({ set, score: scoreSet(convert, set) }));
 for (const { set, score } of scores) {
@@ -174,4 +191,9 @@ const result = {
 writeFileSync('app/scores.json', JSON.stringify(result, null, 2) + '\n');
 console.log(`All real messages: ${result.wrong.toFixed(1)}% wrong words`);
 console.log(`Two people on the same message: ${result.peopleDiffer.toFixed(1)}% different words`);
+const accents = wrongAccents(
+  convert,
+  real.map(({ set }) => set),
+);
+console.log(`The same messages in Greek without accents: ${accents.toFixed(1)}% wrong words`);
 console.log('Saved in app/scores.json for the accuracy page');
