@@ -122,6 +122,24 @@ function showBetween(from: number, to: number): Piece[] {
   return shown;
 }
 
+/** Keeps two words with only an apostrophe between them, as in σ'αγαπώ, on the same line. */
+function joinAtApostrophes(shown: Piece[]): HTMLElement[] {
+  const joined: HTMLElement[] = [];
+  for (const { element: part } of shown) {
+    const last = joined.at(-1);
+    if (/^['’]$/.test(part.textContent) && last?.matches('.word, .joined')) {
+      const pair = element('span', 'joined', '');
+      pair.append(last, part);
+      joined[joined.length - 1] = pair;
+    } else if (last?.matches('.joined') && /^['’]$/.test(last.lastElementChild!.textContent)) {
+      last.append(part);
+    } else {
+      joined.push(part);
+    }
+  }
+  return joined;
+}
+
 function render(): void {
   closePicker();
   const conversion = convert(draft.text);
@@ -132,8 +150,8 @@ function render(): void {
   const after = showBetween(run.to, draft.text.length);
   while (typing.previousSibling) typing.previousSibling.remove();
   while (typing.nextSibling) typing.nextSibling.remove();
-  typing.before(...before.map(piece => piece.element));
-  typing.after(...after.map(piece => piece.element));
+  typing.before(...joinAtApostrophes(before));
+  typing.after(...joinAtApostrophes(after));
   pieces = [...before, ...after];
   textBox.classList.toggle('empty', draft.text === '');
   textBox.classList.toggle('resting', !isTyping());

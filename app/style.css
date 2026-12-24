@@ -222,6 +222,10 @@ header {
   vertical-align: baseline;
 }
 
+.joined {
+  white-space: nowrap;
+}
+
 .word:hover,
 .word.open {
   background: var(--wash);

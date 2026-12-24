@@ -57,16 +57,23 @@ function pairWords(actual: OutputWord[], expected: string[]): Pair[] {
 const isWrong = ({ actual, expected }: Pair): boolean => actual !== expected;
 
 function convertToWords(convert: Convert, line: string): OutputWord[] {
-  const output: OutputWord[] = [];
-  const add = (text: string, marked: boolean) => output.push(...wordsOf(text).map(word => ({ text: word, marked })));
+  let output = '';
   let from = 0;
+  const markedPlaces: { start: number; end: number }[] = [];
   for (const word of convert(line).words) {
-    add(line.slice(from, word.start), false);
-    add(word.output, word.certainty < DOUBTFUL_BELOW);
+    output += line.slice(from, word.start);
+    if (word.certainty < DOUBTFUL_BELOW) {
+      markedPlaces.push({ start: output.length, end: output.length + word.output.length });
+    }
+    output += word.output;
     from = word.end;
   }
-  add(line.slice(from), false);
-  return output;
+  output += line.slice(from);
+  // The engine sees two words in σ'αγαπώ, and the human versions count as one.
+  return [...output.matchAll(WORD)].map(({ 0: word, index }) => ({
+    text: wordsOf(word)[0]!,
+    marked: markedPlaces.some(({ start, end }) => start < index + word.length && end > index),
+  }));
 }
 
 type Mistake = 'spelling' | 'latin' | 'accent' | 'count' | 'english';

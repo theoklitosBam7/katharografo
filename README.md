@@ -24,6 +24,8 @@ After the first visit, the page also opens without a connection. You can install
 
 For Greek typed without accents, it looks only for words with the same letters. If the text already has accents, a word that is correct without one, such as που, stays as it is.
 
+An apostrophe can join two Greek words, as in σ’αγαπώ, so the engine converts each side. Words such as `don't` and `O'Neal` stay whole.
+
 It keeps English words. Short ones such as `to` and `me` are also Greeklish, so the words around them decide.
 
 It leaves links, email addresses, mentions and hashtags as they are. For each word it also reports how certain it is, and up to four other spellings.
@@ -53,7 +55,6 @@ Known limits:
 
 - Names and slang that the engine does not know stay in Latin letters.
 - Some English words that sound like Greek ones still become Greek, such as `boss` (φως) and a sentence that starts with `My` (Μη).
-- A Greek word joined to another by an apostrophe, such as σ’αγαπω, does not get its accent.
 
 ## Development
 

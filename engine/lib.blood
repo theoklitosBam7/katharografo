@@ -177,7 +177,7 @@ priv fn latin_small(word: [u8]) -> Vec<u8> {
 }
 
 /// A word as the English list writes it: small letters and a straight apostrophe.
-priv fn english_form(word: [u8]) -> std.bytes.Bytes {
+pub fn english_form(word: [u8]) -> std.bytes.Bytes {
     let form = std.bytes.Bytes.with_capacity(word.len())
     let at: u64 = 0
     while at < word.len() {
@@ -422,7 +422,7 @@ priv fn has_greek_letter(word: [u8]) -> bool {
 /// first byte, last byte + 1, certainty from 0 to 100, 1 for an everyday word or 0, the output, and up to four other spellings.
 /// A line "?" and a position marks a question mark that becomes a Greek one.
 pub fn convert(d: Data, text: [u8]) -> std.bytes.Bytes {
-    let tokens = tokenize(text)
+    let tokens = tokenize(d, text)
     let choices: Vec<Vec<Choice>> = []
     let has_accents = false
     for word in tokens.words {

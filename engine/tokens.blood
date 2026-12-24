@@ -17,7 +17,7 @@ pub struct Tokens {
 }
 
 /// Finds the words to convert. Links, email addresses, mentions and hashtags are left out.
-pub fn tokenize(text: [u8]) -> Tokens {
+pub fn tokenize(d: Data, text: [u8]) -> Tokens {
     let t = Tokens { words: [], question_marks: [] }
     let at: u64 = 0
     while at < text.len() {
@@ -31,13 +31,13 @@ pub fn tokenize(text: [u8]) -> Tokens {
             end += 1
         }
         let link = link_start(text, at, end)
-        scan(text, at, link, mut t)
+        scan(d, text, at, link, mut t)
         if link < end {
             let rest = end
             while rest > link && is_trailing_punctuation(text[rest - 1]) {
                 rest -= 1
             }
-            scan(text, rest, end, mut t)
+            scan(d, text, rest, end, mut t)
         }
         at = end
     }
@@ -109,12 +109,69 @@ priv fn letters_end(text: [u8], from: u64, to: u64) -> u64 {
     at
 }
 
+priv fn is_apostrophe(code: u32) -> bool { code == '\'' || code == '’' }
+
+priv fn is_english_ending(ending: [u8]) -> bool {
+    for known in ["s", "t", "d", "m", "re", "ve", "ll"] {
+        if ending.eq(known) { return true }
+    }
+    false
+}
+
+/// Whether an apostrophe is part of the word, as in don't, Anna's and O'Neal. In σ'αγαπώ it stands between two words.
+priv fn stays_whole(d: Data, word: [u8]) -> bool {
+    let form = english_form(word)
+    if is_english(d, form) { return true }
+    let ending = form.len()
+    while ending > 0 && form.byte(ending - 1) != '\'' {
+        ending -= 1
+    }
+    if ending > 0 && is_english_ending(form.view_of()[ending..form.len()]) { return true }
+    // The short and in rock'n'roll.
+    if std.bytes.rfind(form, "'n'").is_some() { return true }
+    // The name after the apostrophe in O'Neal starts with a capital.
+    let after_mark = false
+    let at: u64 = 0
+    while at < word.len() {
+        let letter = letter_at(word, at)
+        let next = at + letter.width
+        if after_mark && is_latin_capital(word[at]) && next < word.len() {
+            if word[next] >= 'a' && word[next] <= 'z' { return true }
+        }
+        after_mark = is_apostrophe(letter.code)
+        at = next
+    }
+    false
+}
+
+priv fn push_word_at(text: [u8], start: u64, end: u64, mut t: Tokens) {
+    t.words.push(Token { start, end, opens_sentence: t.opens_sentence, alone: stands_alone(text, start, end) })
+    t.opens_sentence = false
+}
+
+/// Adds the words between two positions, which hold no other marks than apostrophes.
+priv fn push_words(d: Data, text: [u8], from: u64, to: u64, mut t: Tokens) {
+    let start = from
+    if !stays_whole(d, text[from..to]) {
+        let at = from
+        while at < to {
+            let letter = letter_at(text, at)
+            if is_apostrophe(letter.code) {
+                push_word_at(text, start, at, mut t)
+                start = at + letter.width
+            }
+            at += letter.width
+        }
+    }
+    push_word_at(text, start, to, mut t)
+}
+
 /// The end of a word. An apostrophe between two letters belongs to the word.
 priv fn word_end(text: [u8], from: u64, to: u64) -> u64 {
     let end = letters_end(text, from, to)
     while end > from && end < to {
         let mark = letter_at(text, end)
-        if mark.code != '\'' && mark.code != '’' { return end }
+        if !is_apostrophe(mark.code) { return end }
         let after = letters_end(text, end + mark.width, to)
         if after == end + mark.width { return end }
         end = after
@@ -131,7 +188,7 @@ priv fn stands_alone(text: [u8], start: u64, end: u64) -> bool {
     }
 }
 
-priv fn scan(text: [u8], from: u64, to: u64, mut t: Tokens) {
+priv fn scan(d: Data, text: [u8], from: u64, to: u64, mut t: Tokens) {
     let at = from
     while at < to {
         let letter = letter_at(text, at)
@@ -144,8 +201,7 @@ priv fn scan(text: [u8], from: u64, to: u64, mut t: Tokens) {
         }
         let end = word_end(text, at, to)
         if end > at {
-            t.words.push(Token { start: at, end, opens_sentence: t.opens_sentence, alone: stands_alone(text, at, end) })
-            t.opens_sentence = false
+            push_words(d, text, at, end, mut t)
             at = end
             continue
         }

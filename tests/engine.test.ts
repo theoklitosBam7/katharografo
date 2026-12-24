@@ -38,6 +38,17 @@ test('a person who types accents means the words without them', () => {
   assert.equal(convert('Μαρία, ελα εδω').text, 'Μαρία, έλα εδώ');
 });
 
+test('converts the words on both sides of an apostrophe', () => {
+  const examples = {
+    'σ’αγαπω πολυ': 'σ’αγαπώ πολύ',
+    "s'agapo": "σ'αγαπώ",
+    "απ'ολα, θα'ναι ωραια": "απ'όλα, θα'ναι ωραία",
+    "S'AGAPO": "Σ'ΑΓΑΠΩ",
+  };
+  for (const [typed, greek] of Object.entries(examples)) assert.equal(convert(typed).text, greek);
+  for (const text of ["I don't", "John's", "O'Neal", "o'clock", "rock'n'roll"]) assert.equal(convert(text).text, text);
+});
+
 test('writes shorthand in full', () => {
   assert.equal(convert('dn kserw gt').text, 'δεν ξέρω γιατί');
   assert.equal(convert('o filos m k egw').text, 'ο φίλος μου και εγώ');
@@ -140,6 +151,10 @@ test('gives the same answer as the TypeScript twin', () => {
       ' love ',
       ' don’t ',
       " don't ",
+      "O'Ne",
+      "'s ",
+      "'ll ",
+      "'n'",
       'καλά',
       'Άννα',
       'θελω',

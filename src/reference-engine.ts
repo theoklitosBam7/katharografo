@@ -65,8 +65,22 @@ const PART = new RegExp(`([@#][${LETTER}_.]+)|([${LETTER}]+(?:['’][${LETTER}]+
 const standsAlone = (text: string, start: number, end: number): boolean =>
   /^[\0-\x20]?$/.test(text.slice(Math.max(start - 1, 0), start)) && /^[\0-\x20,;:!?]?$/.test(text.charAt(end));
 
+/** A word as the English list writes it: small letters and a straight apostrophe. */
+const englishForm = (word: string): string =>
+  Array.from(word, letter => letter.toLowerCase())
+    .join('')
+    .replaceAll('’', "'");
+
+// The ending in Anna's, or the short and in rock'n'roll.
+const ENGLISH_PART = /'(?:s|t|d|m|re|ve|ll)$|'n'/;
+const NAME_AFTER_APOSTROPHE = /['’][A-Z][a-z]/;
+
+/** Whether an apostrophe is part of the word, as in don't, Anna's and O'Neal. In σ'αγαπώ it stands between two words. */
+const staysWhole = (word: string, english: Set<string>): boolean =>
+  english.has(englishForm(word)) || ENGLISH_PART.test(englishForm(word)) || NAME_AFTER_APOSTROPHE.test(word);
+
 /** Finds the words to convert. Links, email addresses, mentions and hashtags are left out. */
-function tokenize(text: string): Tokens {
+function tokenize(text: string, english: Set<string>): Tokens {
   const words: Token[] = [];
   const questionMarks: number[] = [];
   let opensSentence = true;
@@ -79,14 +93,12 @@ function tokenize(text: string): Tokens {
       if (mention) {
         opensSentence ||= mention.endsWith('.');
       } else if (word) {
-        words.push({
-          start,
-          end: start + word.length,
-          source: word,
-          opensSentence,
-          alone: standsAlone(text, start, start + word.length),
-        });
-        opensSentence = false;
+        for (const { 0: source, index } of word.matchAll(staysWhole(word, english) ? /.+/g : /[^'’]+/g)) {
+          const at = start + index;
+          const end = at + source.length;
+          words.push({ start: at, end, source, opensSentence, alone: standsAlone(text, at, end) });
+          opensSentence = false;
+        }
       } else {
         opensSentence = true;
         if (whole === '?') questionMarks.push(start);
@@ -227,9 +239,7 @@ export function createReferenceEngine(data: EngineData): Convert {
   }
 
   function optionsFor(token: Token, hasAccents: boolean): Option[] {
-    const word = Array.from(token.source, letter => letter.toLowerCase())
-      .join('')
-      .replaceAll('’', "'");
+    const word = englishForm(token.source);
     const plainLatin = /^[a-z0-9]*[a-z][a-z0-9]*$/.test(word);
     // Greek in capitals has no accents. A person who types accents means που and not πού.
     const unaccented =
@@ -323,7 +333,7 @@ export function createReferenceEngine(data: EngineData): Convert {
   }
 
   return text => {
-    const { words: tokens, questionMarks } = tokenize(text);
+    const { words: tokens, questionMarks } = tokenize(text, english);
     const hasAccents = tokens.some(({ source }) => GREEK_ACCENT.test(source));
     const options = tokens.map(token => optionsFor(token, hasAccents));
     const best = chooseBest(tokens, options);
