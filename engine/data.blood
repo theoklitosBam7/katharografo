@@ -94,6 +94,9 @@ pub fn id_of(d: Data, word: [u8]) -> u64 {
     UNSEEN
 }
 
+/// Whether a word is an everyday one such as της: more than 3 of every 10,000 words in the texts.
+pub fn is_common(d: Data, id: u64) -> bool { seen(d, id) * 10_000 > number(d, 2) * 3 }
+
 /// The start of the line that holds position `at`.
 priv fn line_start(list: [u8], at: u64) -> u64 {
     let start = at

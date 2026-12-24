@@ -67,7 +67,7 @@ export async function createEngine(wasm: BufferSource, data: EngineData): Promis
     const words: Word[] = [];
     const questionMarks: number[] = [];
     for (const line of run(bytes).split('\n').slice(0, -1)) {
-      const [start, end, certainty, output = '', ...alternatives] = line.split('\t');
+      const [start, end, certainty, common, output = '', ...alternatives] = line.split('\t');
       if (start === '?') questionMarks.push(unitAt(Number(end)));
       else {
         words.push({
@@ -75,10 +75,11 @@ export async function createEngine(wasm: BufferSource, data: EngineData): Promis
           end: unitAt(Number(end)),
           output,
           certainty: Number(certainty),
+          common: common === '1',
           alternatives,
         });
       }
     }
-    return { text: rewrite(text, words, questionMarks), words };
+    return { text: rewrite(text, words, questionMarks), words, questionMarks };
   };
 }

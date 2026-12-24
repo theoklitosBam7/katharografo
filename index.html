@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Γράψε greeklish και πάρε καθαρά ελληνικά, στη συσκευή σου." />
+    <meta name="theme-color" data-mode="light" content="#2456a6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" data-mode="dark" content="#0e1a36" media="(prefers-color-scheme: dark)" />
+    <title>Καθαρογράφω</title>
+    <script>
+      // Before the first paint, so that the page does not flash in the other colors.
+      try {
+        document.documentElement.dataset.appearance = JSON.parse(localStorage.getItem('appearance'));
+      } catch {}
+    </script>
+    <script type="module" src="/app/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <div class="label">
+        <h1 lang="el">Καθαρογράφω</h1>
+        <p id="tagline"></p>
+      </div>
+      <div class="settings">
+        <fieldset class="choice" id="appearance">
+          <label>
+            <input type="radio" name="appearance" value="light" />
+            <span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"
+                /></svg
+            ></span>
+          </label>
+          <label>
+            <input type="radio" name="appearance" value="auto" />
+            <span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="8" />
+                <path class="filled" d="M12 4a8 8 0 0 1 0 16z" /></svg
+            ></span>
+          </label>
+          <label>
+            <input type="radio" name="appearance" value="dark" />
+            <span
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2z" /></svg
+            ></span>
+          </label>
+        </fieldset>
+        <fieldset class="choice" id="language">
+          <label title="Ελληνικά" lang="el">
+            <input type="radio" name="language" value="el" aria-label="Ελληνικά" />
+            <span>ΕΛ</span>
+          </label>
+          <label title="English" lang="en">
+            <input type="radio" name="language" value="en" aria-label="English" />
+            <span>EN</span>
+          </label>
+        </fieldset>
+      </div>
+    </header>
+    <main>
+      <section class="sheet" id="sheet">
+        <div class="page" id="page">
+          <div class="text" id="text">
+            <span class="typing" id="typing"
+              ><input
+                id="input"
+                type="text"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="enter"
+            /></span>
+          </div>
+        </div>
+        <div class="picker" id="picker" role="dialog" hidden></div>
+        <div class="bar">
+          <p id="status" role="status"></p>
+          <button id="retry" hidden></button>
+          <label><input type="checkbox" id="show-typed" checked /> <span id="show-typed-label"></span></label>
+          <button id="clear"></button>
+          <button id="check"></button>
+          <button id="copy" class="primary"></button>
+        </div>
+      </section>
+      <section class="spellings">
+        <h2 id="spellings-title" tabindex="-1"></h2>
+        <p id="spellings-help"></p>
+        <ul id="spellings"></ul>
+        <div class="files">
+          <button id="export"></button>
+          <button id="import"></button>
+          <input id="import-file" type="file" accept=".txt,text/plain" hidden />
+        </div>
+        <p id="files-status" role="status"></p>
+      </section>
+      <p class="private" id="private"></p>
+      <details class="credits">
+        <summary id="credits"></summary>
+        <ul>
+          <li>
+            <span id="credit-dictionary"></span>
+            <a href="https://github.com/LibreOffice/dictionaries/tree/master/el_GR">elspell 0.9</a>, Steve Stavropoulos,
+            MPL 1.1
+          </li>
+          <li>
+            <span id="credit-counts"></span>
+            <a href="https://doi.org/10.5281/zenodo.7005201">Greek Parliament Proceedings</a>, Konstantina Dritsa, Kaiti
+            Thoma, John Pavlopoulos, Panagiotis Louridas,
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>;
+            <a href="https://tatoeba.org">Tatoeba</a>,
+            <a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>;
+            <a href="https://github.com/common-voice/common-voice">Common Voice</a>, CC0
+          </li>
+          <li>
+            <span id="credit-font"></span>
+            <a href="https://github.com/kosbarts/Commissioner">Commissioner</a>, The Commissioner Project Authors, SIL
+            OFL 1.1
+          </li>
+        </ul>
+        <a id="licences"></a>
+      </details>
+    </main>
+  </body>
+</html>

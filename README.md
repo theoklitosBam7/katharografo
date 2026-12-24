@@ -6,7 +6,11 @@ Katharografo (καθαρογράφω, "I write the clean copy") turns Greeklish 
 thelo na pao sti thalassa   →   θέλω να πάω στη θάλασσα
 ```
 
-This repository holds the conversion engine and its accuracy test. The app comes next.
+You type on a notebook page, and each word turns into Greek when you finish it. A red line marks the words that the engine is less sure about. Click a word to choose another spelling. The page remembers your choice for names and rare words, but for everyday words such as της and τις the choice counts only in that place.
+
+You can save your words to a text file and add them again in another browser.
+
+Your text and your words stay on your device. The text is gone when you close the tab.
 
 ## How it works
 
@@ -45,11 +49,15 @@ You need Node 24 or later and pnpm.
 
 ```sh
 pnpm install
-pnpm test
+pnpm dev
 ```
 
 | Command         | What it does                                                                             |
 | --------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm dev`      | Opens the app for development                                                            |
+| `pnpm build`    | Builds the website in `dist/`                                                            |
+| `pnpm preview`  | Shows the built website                                                                  |
+| `pnpm test`     | Runs the tests                                                                           |
 | `pnpm messages` | Downloads the test messages to `.cache/` (about 250 KB)                                  |
 | `pnpm accuracy` | Scores the engine. Needs the messages                                                    |
 | `pnpm sources`  | Downloads the texts for the language data, and the messages, to `.cache/` (about 1.5 GB) |
@@ -58,4 +66,4 @@ pnpm test
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The language data has other licences, and [data/README.md](data/README.md) lists them.
+The code is under the [MIT licence](LICENSE). The language data has other licences, and [data/README.md](data/README.md) lists them. The font is Commissioner, under the SIL Open Font License 1.1.

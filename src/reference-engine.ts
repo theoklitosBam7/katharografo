@@ -1,6 +1,6 @@
 // The TypeScript twin of engine/lib.blood. Tests compare the two, and the app falls back to this one if
 // WebAssembly does not load. Both use only +, *, / and comparisons on doubles, so their results are identical.
-import { rewrite, type Convert, type EngineData, type Word } from './conversion.ts';
+import { matchCase, rewrite, type Convert, type EngineData, type Word } from './conversion.ts';
 import { shorthand } from './shorthand.ts';
 import { greekSound, latinSounds } from './sounds.ts';
 
@@ -122,13 +122,6 @@ function spellingEvidence(latin: string, greek: string): number {
   if (latin.includes('oi') && letters.includes('οι')) evidence *= 12;
   if (latin.includes('ai') && letters.includes('αι')) evidence *= 12;
   return evidence;
-}
-
-function matchCase(latin: string, greek: string): string {
-  if (/^[A-Z0-9]{2,}$/.test(latin)) {
-    return greek.normalize('NFD').replaceAll('\u0301', '').normalize('NFC').toUpperCase();
-  }
-  return /^[A-Z]/.test(latin) ? greek[0]!.toUpperCase() + greek.slice(1) : greek;
 }
 
 /** Yields the positions whose sound matches, in a list that is sorted by sound. */
@@ -299,6 +292,7 @@ export function createReferenceEngine(data: EngineData): Convert {
       end,
       output: pick.kept ? source : matchCase(source, pick.word),
       certainty: unknown ? 0 : Math.floor((100 * likelihood(pick)) / sum),
+      common: row.some(option => seen(option.id) * 10_000 > total * 3),
       alternatives: scored
         .filter(({ option }) => option !== pick && !option.kept)
         .sort((a, b) => b.score - a.score)
@@ -313,6 +307,7 @@ export function createReferenceEngine(data: EngineData): Convert {
     const best = chooseBest(tokens, options);
     const words = tokens.map((_, at) => describe(at, tokens, options, best));
     const isGreek = words.some(word => /[Ͱ-Ͽ]/.test(word.output));
-    return { text: rewrite(text, words, isGreek ? questionMarks : []), words };
+    const marks = isGreek ? questionMarks : [];
+    return { text: rewrite(text, words, marks), words, questionMarks: marks };
   };
 }

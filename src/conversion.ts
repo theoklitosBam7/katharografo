@@ -11,6 +11,8 @@ export interface Word {
   output: string;
   /** From 0 to 100: how much of the evidence points to this spelling and not to the others. */
   certainty: number;
+  /** The word sounds like an everyday word such as της, so its spelling depends on the sentence. */
+  common: boolean;
   /** Other Greek spellings, best first. */
   alternatives: string[];
 }
@@ -18,9 +20,19 @@ export interface Word {
 export interface Conversion {
   text: string;
   words: Word[];
+  /** Positions of the question marks that became Greek ones. */
+  questionMarks: number[];
 }
 
 export type Convert = (text: string) => Conversion;
+
+/** Gives a Greek word the capitals of the word that was typed. */
+export function matchCase(latin: string, greek: string): string {
+  if (/^[A-Z0-9]{2,}$/.test(latin)) {
+    return greek.normalize('NFD').replaceAll('\u0301', '').normalize('NFC').toUpperCase();
+  }
+  return /^[A-Z]/.test(latin) ? greek[0]!.toUpperCase() + greek.slice(1) : greek;
+}
 
 /** Puts the converted words in the text. The Greek question mark is a semicolon. */
 export function rewrite(text: string, words: Word[], questionMarks: number[]): string {

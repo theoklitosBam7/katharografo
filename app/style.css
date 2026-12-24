@@ -1,0 +1,538 @@
+/* A blue Greek school notebook: a cover with a label, and one ruled page with a red margin. */
+:root {
+  color-scheme: light dark;
+  --cover: light-dark(#2456a6, #0e1a36);
+  --cover-text: light-dark(#ffffff, #dbe6ff);
+  --cover-soft: light-dark(#d5e2fa, #a3b6de);
+  --paper: light-dark(#fbfdff, #16233f);
+  --rule: light-dark(#cbdcf3, #2b3d63);
+  --ink: light-dark(#14264f, #e6eeff);
+  --pencil: light-dark(#5f6978, #a2afc8);
+  --red: light-dark(#c4212f, #ff8d8d);
+  --wash: light-dark(#e3edfb, #263a63);
+  --line: 4.25rem;
+  --margin: 3.75rem;
+  --indent: 5rem;
+}
+
+/* These must be rules, not inline styles: the build rewrites light-dark() for older browsers and reads them for that. */
+:root[data-appearance='light'] {
+  color-scheme: light;
+}
+
+:root[data-appearance='dark'] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  max-width: 64rem;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 3rem;
+  color: var(--cover-text);
+  font:
+    1rem/1.5 'Commissioner Variable',
+    system-ui,
+    sans-serif;
+}
+
+html {
+  background: var(--cover);
+}
+
+button,
+input {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.35rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.25rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+button:disabled {
+  color: var(--pencil);
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+}
+
+/* The cover */
+
+header {
+  display: flex;
+  gap: 1rem;
+  align-items: start;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: end;
+}
+
+/* All options of a setting side by side. The chosen one has the colors of the cover the other way round. */
+.choice {
+  display: flex;
+  padding: 0.2rem;
+  border: 1px solid var(--cover-soft);
+  border-radius: 0.3rem;
+  margin: 0;
+}
+
+.choice label {
+  position: relative;
+  flex: 1;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.choice span {
+  display: grid;
+  min-width: 2.75rem;
+  height: 2.5rem;
+  border-radius: 0.2rem;
+  color: var(--cover-soft);
+  font-weight: 600;
+  place-items: center;
+}
+
+.choice input:hover + span {
+  color: var(--cover-text);
+}
+
+.choice input:checked + span {
+  background: var(--cover-text);
+  color: var(--cover);
+}
+
+.choice input:focus-visible + span {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+.choice svg {
+  width: 1.35rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+.choice .filled {
+  fill: currentColor;
+}
+
+.label {
+  padding: 0.85rem 1.5rem 0.75rem;
+  border-radius: 0.3rem;
+  outline: 1.5px solid var(--cover);
+  outline-offset: -0.4rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.label h1 {
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 2.1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.label p {
+  padding-top: 0.35rem;
+  color: var(--pencil);
+}
+
+/* The page */
+
+.sheet {
+  position: relative;
+  border-radius: 0.25rem 0.75rem 0.75rem 0.25rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.page {
+  min-height: calc(var(--line) * 5 + 1.5rem);
+  padding: 1rem 1.5rem 0.5rem var(--indent);
+  background:
+    linear-gradient(var(--red), var(--red)) var(--margin) 0 / 1.5px 100% no-repeat,
+    repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line)) 0
+      0.3rem / 100% 100% no-repeat;
+  cursor: text;
+}
+
+.text {
+  font-size: 1.75rem;
+  line-height: var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.word {
+  position: relative;
+  display: inline-block;
+  min-height: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.2rem;
+  line-height: 1.2;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.word:hover,
+.word.open {
+  background: var(--wash);
+}
+
+.word::before {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  color: var(--pencil);
+  content: attr(data-typed);
+  font-size: 0.85rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.word.kept::before,
+.without-typed .word::before {
+  content: none;
+}
+
+.word.kept {
+  color: var(--pencil);
+}
+
+.word.doubtful {
+  box-shadow: 0 3px 0 var(--red);
+}
+
+/* The input lies over a hidden copy of its value, so it is as wide as its text. */
+.typing {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  color: var(--pencil);
+  line-height: 1.2;
+  vertical-align: baseline;
+}
+
+.typing::after {
+  display: inline-block;
+  min-width: 0.5ch;
+  max-width: 100%;
+  padding-right: 2px;
+  content: attr(data-value) '\200b';
+  overflow: clip;
+  visibility: hidden;
+  white-space: pre;
+}
+
+.typing input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  caret-color: var(--red);
+  line-height: 1.2;
+  outline: 0;
+}
+
+.typing input::placeholder {
+  color: var(--pencil);
+  opacity: 1;
+}
+
+.resting:not(.empty) .typing {
+  width: 0;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.85rem 1.5rem 1rem var(--indent);
+}
+
+.bar p {
+  flex: 1 1 12rem;
+}
+
+.bar label {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-right: 0.4rem;
+}
+
+.bar input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--ink);
+}
+
+.primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.primary:disabled {
+  border-color: currentColor;
+  background: transparent;
+}
+
+/* The picker */
+
+.picker {
+  position: absolute;
+  z-index: 1;
+  width: 19rem;
+  max-width: calc(100% - 1rem);
+  padding: 0.5rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.35rem;
+  background: var(--paper);
+}
+
+.picker p {
+  padding: 0.2rem 0.5rem 0.35rem;
+  color: var(--pencil);
+  overflow-wrap: anywhere;
+}
+
+.option {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  font-size: 1.25rem;
+  text-align: left;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: var(--wash);
+}
+
+.option kbd,
+.option small {
+  color: var(--pencil);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.option small {
+  margin-left: auto;
+}
+
+.picker form {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.4rem 0.5rem;
+}
+
+.picker form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.1rem;
+  border: 0;
+  border-bottom: 1px solid var(--pencil);
+  border-radius: 0;
+  background: transparent;
+}
+
+.picker form input::placeholder {
+  color: var(--pencil);
+  opacity: 1;
+}
+
+.edit {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Below the page */
+
+.spellings {
+  max-width: 44rem;
+  margin-top: 1.75rem;
+}
+
+.spellings h2 {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+.spellings p,
+.private {
+  color: var(--cover-soft);
+}
+
+.spellings ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin-top: 0.75rem;
+  list-style: none;
+}
+
+.spellings li {
+  display: flex;
+  align-items: center;
+  padding-left: 0.85rem;
+  border: 1px solid var(--cover-soft);
+  border-radius: 0.25rem;
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.75rem 0 0.4rem;
+}
+
+.files button:disabled {
+  color: var(--cover-soft);
+  opacity: 0.7;
+}
+
+.forget {
+  min-width: 2.75rem;
+  border: 0;
+  font-size: 1.25rem;
+}
+
+.private {
+  margin-top: 1.25rem;
+}
+
+.credits {
+  max-width: 44rem;
+  margin-top: 0.75rem;
+  color: var(--cover-soft);
+}
+
+.credits summary {
+  width: fit-content;
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+.credits ul {
+  padding: 0;
+  margin-bottom: 0.75rem;
+  list-style: none;
+}
+
+.credits li {
+  margin-bottom: 0.4rem;
+}
+
+.credits a {
+  color: var(--cover-text);
+}
+
+@media (max-width: 40rem) {
+  :root {
+    --margin: 1.25rem;
+    --indent: 1.9rem;
+  }
+
+  body {
+    padding: 1rem 0.75rem 2rem;
+  }
+
+  .settings {
+    flex-direction: column;
+  }
+
+  header {
+    gap: 0.75rem;
+  }
+
+  .choice span {
+    min-width: 2.5rem;
+  }
+
+  .label {
+    padding: 0.8rem 1rem 0.7rem;
+  }
+
+  .label h1 {
+    font-size: 1.6rem;
+  }
+
+  .page,
+  .bar {
+    padding-right: 0.75rem;
+  }
+
+  .text {
+    font-size: 1.5rem;
+  }
+}
+
+/* Too narrow for the title and the settings side by side. */
+@media (max-width: 23.5rem) {
+  header {
+    flex-direction: column;
+  }
+
+  .settings {
+    flex-direction: row;
+  }
+}

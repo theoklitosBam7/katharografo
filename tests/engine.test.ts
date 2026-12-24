@@ -72,6 +72,11 @@ test('reports positions, doubts and other spellings', () => {
   assert.ok(convert('filo').words[0]!.alternatives.includes('φύλλο'));
 });
 
+test('tells everyday words from rare ones', () => {
+  assert.equal(convert('ths').words[0]!.common, true);
+  assert.equal(convert('Aristotelhs').words[0]!.common, false);
+});
+
 test('one long word cannot block the engine', () => {
   const start = performance.now();
   convert('XAXAXA'.repeat(500));
