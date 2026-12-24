@@ -38,6 +38,16 @@ test('a person who types accents means the words without them', () => {
   assert.equal(convert('Μαρία, ελα εδω').text, 'Μαρία, έλα εδώ');
 });
 
+test('th before a vowel is θ, and elsewhere it can be τη', () => {
+  const examples = {
+    "tha arthw, th' arthw": "θα αρθώ, θ' αρθώ",
+    'sth thalassa thn eida': 'στη θάλασσα την είδα',
+    'ayth leei ths alhtheias': 'αυτή λέει της αλήθειας',
+    'The end': 'The end',
+  };
+  for (const [typed, greek] of Object.entries(examples)) assert.equal(convert(typed).text, greek);
+});
+
 test('θ before an apostrophe is short for θα', () => {
   const examples = {
     "th' akousw": "θ' ακούσω",

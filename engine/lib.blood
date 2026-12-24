@@ -54,6 +54,18 @@ priv fn has_single_h(latin: [u8]) -> bool {
     false
 }
 
+priv fn has_th_before_vowel(latin: [u8]) -> bool {
+    for i in 2..latin.len() {
+        if latin[i - 2] == 't' && latin[i - 1] == 'h' {
+            match latin[i] {
+                'a' | 'e' | 'h' | 'i' | 'o' | 'u' | 'w' | 'y' => return true,
+                _ => {},
+            }
+        }
+    }
+    false
+}
+
 /// Whether the Greek word has `first`, or `first` and then `second` when `second` is not 0. Accents do not matter.
 priv fn has_greek(word: [u8], first: u32, second: u32) -> bool {
     let previous: u32 = 0
@@ -78,6 +90,8 @@ priv fn spelling_evidence(latin: [u8], word: [u8]) -> f64 {
     if has_pair(latin, 'e', 'i') && has_greek(word, 'ε', 'ι') { evidence *= 12.0 }
     if has_pair(latin, 'o', 'i') && has_greek(word, 'ο', 'ι') { evidence *= 12.0 }
     if has_pair(latin, 'a', 'i') && has_greek(word, 'α', 'ι') { evidence *= 12.0 }
+    // Before a vowel, th is almost never τη: arthw is αρθώ and not άρτιο.
+    if has_th_before_vowel(latin) && !has_greek(word, 'θ', 0) { evidence /= 200.0 }
     evidence
 }
 

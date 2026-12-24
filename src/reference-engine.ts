@@ -144,6 +144,8 @@ function spellingEvidence(latin: string, greek: string): number {
   if (latin.includes('ei') && letters.includes('ει')) evidence *= 12;
   if (latin.includes('oi') && letters.includes('οι')) evidence *= 12;
   if (latin.includes('ai') && letters.includes('αι')) evidence *= 12;
+  // Before a vowel, th is almost never τη: arthw is αρθώ and not άρτιο.
+  if (/th[aehiouwy]/.test(latin) && !letters.includes('θ')) evidence /= 200;
   return evidence;
 }
 
