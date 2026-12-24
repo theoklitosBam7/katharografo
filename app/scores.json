@@ -1,0 +1,63 @@
+{
+  "messages": 339,
+  "wrong": 12.9,
+  "peopleDiffer": 8.6,
+  "sets": {
+    "accepted": {
+      "messages": 100,
+      "people": 4,
+      "wrong": 10.5
+    },
+    "rejected": {
+      "messages": 113,
+      "people": 4,
+      "wrong": 13.3
+    },
+    "survivor": {
+      "messages": 126,
+      "people": 6,
+      "wrong": 16.2
+    }
+  },
+  "mistakes": [
+    {
+      "kind": "spelling",
+      "share": 39.4,
+      "typed": "to fyllo epese",
+      "output": "το φίλο έπεσε",
+      "right": "το φύλλο έπεσε"
+    },
+    {
+      "kind": "latin",
+      "share": 33.5,
+      "typed": "o Antetokounmpo epaikse kala",
+      "output": "ο Antetokounmpo έπαιξε καλά",
+      "right": "ο Αντετοκούνμπο έπαιξε καλά"
+    },
+    {
+      "kind": "accent",
+      "share": 11.5,
+      "typed": "pou to vrikes",
+      "output": "που το βρήκες",
+      "right": "πού το βρήκες"
+    },
+    {
+      "kind": "count",
+      "share": 8.3,
+      "typed": "olakala",
+      "output": "olakala",
+      "right": "όλα καλά"
+    },
+    {
+      "kind": "english",
+      "share": 7.4,
+      "typed": "o boss mou",
+      "output": "ο φως μου",
+      "right": "ο boss μου"
+    }
+  ],
+  "redLine": {
+    "marked": 8.8,
+    "caught": 45.8
+  }
+}

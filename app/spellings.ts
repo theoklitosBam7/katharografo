@@ -10,8 +10,8 @@ export interface ShownWord extends Word {
   doubtful: boolean;
 }
 
-// On the test messages, this marks 9% of the words and catches half of the mistakes.
-const DOUBTFUL_BELOW = 70;
+// The accuracy page says how many words this marks and how many mistakes it catches.
+export const DOUBTFUL_BELOW = 70;
 
 /** Puts the person's own choices over the choices of the engine. */
 export function applyChoices(text: string, words: Word[], picks: Pick[], spellings: Spellings): ShownWord[] {

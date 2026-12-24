@@ -3,6 +3,7 @@ import './style.css';
 import { rewrite, type Convert } from '../src/conversion.ts';
 import { emptyDraft, openRun, pickSpelling, replace, type Draft } from './draft.ts';
 import { loadConverter } from './load.ts';
+import { startSettings } from './settings.ts';
 import licencesUrl from './packed/licences.txt?url';
 import {
   applyChoices,
@@ -13,17 +14,7 @@ import {
   type ShownWord,
   type Spellings,
 } from './spellings.ts';
-import {
-  loadDraft,
-  loadLanguage,
-  loadSpellings,
-  saveDraft,
-  saveLanguage,
-  saveSpellings,
-  loadAppearance,
-  saveAppearance,
-  type Appearance,
-} from './storage.ts';
+import { loadDraft, loadSpellings, saveDraft, saveSpellings } from './storage.ts';
 import { strings, type Language } from './strings.ts';
 
 /** A stretch of text on the page, with its position in the draft. */
@@ -53,16 +44,13 @@ const checkButton = find<HTMLButtonElement>('check');
 const exportButton = find<HTMLButtonElement>('export');
 const importFile = find<HTMLInputElement>('import-file');
 const filesStatus = find('files-status');
-const appearanceChoice = find('appearance');
-const languageChoice = find('language');
-const optionsOf = (choice: HTMLElement) => choice.querySelectorAll('input');
 const copyButton = find<HTMLButtonElement>('copy');
 
 const MOST_UNDO_STEPS = 200;
 
 let convert: Convert = text => ({ text, words: [], questionMarks: [] });
 let loading: 'loading' | 'ready' | 'failed' = 'loading';
-let language = loadLanguage();
+let language: Language = 'el';
 let spellings = loadSpellings();
 let draft = loadDraft();
 const undoSteps: UndoStep[] = [];
@@ -200,7 +188,6 @@ function showSpellings(): void {
 
 function showLanguage(): void {
   const t = strings[language];
-  document.documentElement.lang = language;
   const texts = {
     tagline: t.tagline,
     'show-typed-label': t.showTyped,
@@ -211,6 +198,7 @@ function showLanguage(): void {
     export: t.export,
     import: t.import,
     private: t.private,
+    accuracy: t.accuracy,
     credits: t.credits,
     'credit-dictionary': t.creditDictionary,
     'credit-counts': t.creditCounts,
@@ -218,29 +206,11 @@ function showLanguage(): void {
     licences: t.licences,
   };
   for (const [id, text] of Object.entries(texts)) find(id).textContent = text;
-  for (const option of optionsOf(languageChoice)) option.checked = option.value === language;
-  for (const option of optionsOf(appearanceChoice)) {
-    const name = t.appearances[option.value as Appearance];
-    option.setAttribute('aria-label', name);
-    option.parentElement!.title = name;
-  }
-  languageChoice.setAttribute('aria-label', t.language);
-  appearanceChoice.setAttribute('aria-label', t.appearance);
   sheet.setAttribute('aria-label', t.sheet);
   picker.setAttribute('aria-label', t.picker);
   input.setAttribute('aria-label', t.input);
   showSpellings();
   render();
-}
-
-function showAppearance(appearance: Appearance): void {
-  document.documentElement.dataset.appearance = appearance;
-  for (const option of optionsOf(appearanceChoice)) option.checked = option.value === appearance;
-  // The color of the browser's own bar, which is one tag for each mode.
-  for (const mode of ['light', 'dark']) {
-    const tag = document.querySelector<HTMLMetaElement>(`meta[data-mode=${mode}]`)!;
-    tag.media = appearance === 'auto' ? `(prefers-color-scheme: ${mode})` : appearance === mode ? 'all' : 'not all';
-  }
 }
 
 // Changing the draft
@@ -549,16 +519,6 @@ importFile.onchange = async () => {
   }
   filesStatus.textContent = strings[language].imported(changes.length);
 };
-appearanceChoice.onchange = event => {
-  const appearance = (event.target as HTMLInputElement).value as Appearance;
-  saveAppearance(appearance);
-  showAppearance(appearance);
-};
-languageChoice.onchange = event => {
-  language = (event.target as HTMLInputElement).value as Language;
-  saveLanguage(language);
-  showLanguage();
-};
 
 async function start(): Promise<void> {
   loading = 'loading';
@@ -574,8 +534,10 @@ async function start(): Promise<void> {
 }
 
 find<HTMLAnchorElement>('licences').href = licencesUrl;
-showLanguage();
-showAppearance(loadAppearance());
+startSettings(chosen => {
+  language = chosen;
+  showLanguage();
+});
 // On a phone, this would open the keyboard before the person asks for it.
 if (matchMedia('(pointer: fine)').matches) typeAt(draft.to);
 void start();

@@ -27,7 +27,7 @@ The engine is written in [Blood](https://github.com/anomalyco/blood) and runs as
 
 ## Accuracy
 
-We score the engine on 339 real messages that people transliterated by hand, from the [AUEB research dataset](https://github.com/nlpaueb/greeklish). A word with a wrong accent counts as wrong.
+We score the engine on 339 real messages that people transliterated by hand, from the [AUEB research dataset](https://github.com/nlpaueb/greeklish). A word with a wrong accent counts as wrong. The app shows these scores on its accuracy page.
 
 | Messages                 | Wrong words |
 | ------------------------ | ----------- |
@@ -35,6 +35,8 @@ We score the engine on 339 real messages that people transliterated by hand, fro
 | Gazzetta, rejected (113) | 13.3%       |
 | Survivor bot (126)       | 16.2%       |
 | **All**                  | **12.9%**   |
+
+When two people transliterated the same message, 8.6% of their words differed, so a score of zero is not possible.
 
 We used the Gazzetta messages to improve the typing rules and choose the shorthand words. An earlier prototype and the English rules were tuned on all three sets, so none of them is a fully independent test.
 
@@ -59,7 +61,7 @@ pnpm dev
 | `pnpm preview`  | Shows the built website                                                                  |
 | `pnpm test`     | Runs the tests                                                                           |
 | `pnpm messages` | Downloads the test messages to `.cache/` (about 250 KB)                                  |
-| `pnpm accuracy` | Scores the engine. Needs the messages                                                    |
+| `pnpm accuracy` | Scores the engine and saves the scores for the accuracy page. Needs the messages         |
 | `pnpm sources`  | Downloads the texts for the language data, and the messages, to `.cache/` (about 1.5 GB) |
 | `pnpm run data` | Builds `data/` again. Needs the sources                                                  |
 | `pnpm engine`   | Builds `engine/engine.wasm` again. Needs Blood 0.0.22 and `wasm-ld`                      |

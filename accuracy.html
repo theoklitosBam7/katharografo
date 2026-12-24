@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Πόσα λάθη κάνει το Καθαρογράφω σε αληθινά μηνύματα." />
+    <meta name="theme-color" data-mode="light" content="#2456a6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" data-mode="dark" content="#0e1a36" media="(prefers-color-scheme: dark)" />
+    <title>Πόσα λάθη κάνει; Καθαρογράφω</title>
+    <script>
+      // Before the first paint, so that the page does not flash in the other colors.
+      try {
+        document.documentElement.dataset.appearance = JSON.parse(localStorage.getItem('appearance'));
+      } catch {}
+    </script>
+    <script type="module" src="/app/accuracy.ts"></script>
+  </head>
+  <body>
+    <header>
+      <div class="label">
+        <p class="name" lang="el"><a href="./">Καθαρογράφω</a></p>
+        <p id="tagline"></p>
+      </div>
+      <div class="settings" id="settings"></div>
+    </header>
+    <main class="sheet report" id="report"></main>
+  </body>
+</html>
