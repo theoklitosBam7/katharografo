@@ -54,17 +54,17 @@ pnpm install
 pnpm dev
 ```
 
-| Command         | What it does                                                                             |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| `pnpm dev`      | Opens the app for development                                                            |
-| `pnpm build`    | Builds the website in `dist/`                                                            |
-| `pnpm preview`  | Shows the built website                                                                  |
-| `pnpm test`     | Runs the tests                                                                           |
-| `pnpm messages` | Downloads the test messages to `.cache/` (about 250 KB)                                  |
-| `pnpm accuracy` | Scores the engine and saves the scores for the accuracy page. Needs the messages         |
-| `pnpm sources`  | Downloads the texts for the language data, and the messages, to `.cache/` (about 1.5 GB) |
-| `pnpm run data` | Builds `data/` again. Needs the sources                                                  |
-| `pnpm engine`   | Builds `engine/engine.wasm` again. Needs Blood 0.0.22 and `wasm-ld`                      |
+| Command         | What it does                                                                                                   |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`      | Opens the app for development                                                                                  |
+| `pnpm build`    | Builds the website in `dist/`                                                                                  |
+| `pnpm preview`  | Shows the built website                                                                                        |
+| `pnpm test`     | Runs the tests                                                                                                 |
+| `pnpm messages` | Downloads the test messages to `.cache/` (about 250 KB)                                                        |
+| `pnpm accuracy` | Scores the engine and saves the scores for the accuracy page. Needs the messages                               |
+| `pnpm sources`  | Downloads the texts for the language data, and the messages, to `.cache/` (about 1.5 GB)                       |
+| `pnpm run data` | Builds `data/` again. Needs the sources                                                                        |
+| `pnpm engine`   | Builds `engine/engine.wasm` again. Needs Blood and `wasm-ld`. `engine/package.blood` pins the version of Blood |
 
 ## Licence
 

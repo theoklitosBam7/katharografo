@@ -2,4 +2,5 @@ Package {
     name: "katharografo"
     version: "0.1.0"
     ffi: Ffi { symbols: ["katharografo_convert"] }
+    toolchain: "0.0.22"
 }
