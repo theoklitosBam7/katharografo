@@ -10,7 +10,14 @@ interface Option {
   id: number;
   evidence: number;
   kept: boolean;
+  english: boolean;
+  /** The English word I, which is also how people type η, οι and ή. */
+  isI: boolean;
+  /** English often has this word after I, as in "I love". */
+  followsI: boolean;
 }
+
+const GREEK = { kept: false, english: false, isI: false, followsI: false };
 
 interface Token {
   start: number;
@@ -29,13 +36,19 @@ interface Tokens {
 const SENTENCE_START = -2;
 const UNSEEN = -1;
 
+const START: Option = { word: '', id: SENTENCE_START, evidence: 1, ...GREEK };
+
 const PAIR_SHARE = 0.6;
 const WORD_SHARE = 0.4;
 const UNSEEN_COUNT = 0.05;
 
 // Keeping the Latin letters must score below any known Greek word, unless the word is English.
 const KEEP_LATIN = 4e-11;
-const KEEP_ENGLISH = 1.2e-4;
+const KEEP_ENGLISH = 3e-5;
+// Short English words such as to, me and an are also Greeklish, so they need an English word next to them.
+const KEEP_SHORT_ENGLISH = 3e-6;
+const AFTER_ENGLISH = 1e-2;
+const AFTER_I = 0.5;
 
 const MOST_OPTIONS = 24;
 const MOST_ALTERNATIVES = 4;
@@ -188,16 +201,16 @@ export function createReferenceEngine(data: EngineData): Convert {
       for (const i of findSound(dictionary.length, at => dictionary[at]!, sound)) {
         const word = dictionary[i]!;
         const evidence = spellingEvidence(latin, word);
-        found.set(word.toLowerCase(), { word, id: UNSEEN, evidence, kept: false });
+        found.set(word.toLowerCase(), { word, id: UNSEEN, evidence, ...GREEK });
       }
       for (const id of findSound(wordCount, countedWord, sound)) {
         const word = countedWord(id);
         const listed = found.get(word);
         if (listed) listed.id = id;
-        else found.set(word, { word, id, evidence: spellingEvidence(latin, word), kept: false });
+        else found.set(word, { word, id, evidence: spellingEvidence(latin, word), ...GREEK });
       }
     }
-    for (const word of shorthand(source, alone)) found.set(word, { word, id: idOf(word), evidence: 1, kept: false });
+    for (const word of shorthand(source, alone)) found.set(word, { word, id: idOf(word), evidence: 1, ...GREEK });
     const weight = (option: Option): number => option.evidence * (seen(option.id) + UNSEEN_COUNT);
     return [...found.values()]
       .sort((a, b) => weight(b) - weight(a) || (a.word < b.word ? -1 : 1))
@@ -205,16 +218,36 @@ export function createReferenceEngine(data: EngineData): Convert {
   }
 
   function optionsFor(token: Token): Option[] {
-    const word = Array.from(token.source, letter => letter.toLowerCase()).join('');
-    if (!/^[a-z0-9]*[a-z][a-z0-9]*$/.test(word)) return [{ word, id: idOf(word), evidence: 1, kept: true }];
-    const evidence = english.has(word) ? KEEP_ENGLISH : KEEP_LATIN;
-    return [...greekOptions(token, word), { word, id: UNSEEN, evidence, kept: true }];
+    const word = Array.from(token.source, letter => letter.toLowerCase())
+      .join('')
+      .replaceAll('’', "'");
+    const plainLatin = /^[a-z0-9]*[a-z][a-z0-9]*$/.test(word);
+    const kept: Option = {
+      word,
+      id: plainLatin ? UNSEEN : idOf(word),
+      evidence: plainLatin ? KEEP_LATIN : 1,
+      kept: true,
+      english: english.has(word),
+      isI: word === 'i',
+      followsI: english.has(`i ${word}`),
+    };
+    if (kept.english) kept.evidence = word.length > 3 ? KEEP_ENGLISH : KEEP_SHORT_ENGLISH;
+    return plainLatin ? [...greekOptions(token, word), kept] : [kept];
+  }
+
+  /** How well `option` fits after `before`. */
+  function arrival(before: Option, option: Option): number {
+    if (!option.kept) return option.evidence * follows(before.id, option.id);
+    if (before.isI && option.followsI) return AFTER_I;
+    // Between two English words, a lone i can still be the Greek ή, so it gets no help.
+    if (before.english && option.english && !option.isI) return AFTER_ENGLISH;
+    return option.evidence;
   }
 
   /** The most likely row of options for the whole text (the Viterbi algorithm). */
   function chooseBest(words: Token[], options: Option[][]): Option[] {
     let scores = [1];
-    let previous: { id: number }[] = [{ id: SENTENCE_START }];
+    let previous = [START];
     const cameFrom: number[][] = [];
     options.forEach((row, at) => {
       const origins: number[] = [];
@@ -222,15 +255,15 @@ export function createReferenceEngine(data: EngineData): Convert {
         let best = -1;
         let origin = 0;
         scores.forEach((score, i) => {
-          const before = words[at]!.opensSentence ? SENTENCE_START : previous[i]!.id;
-          const reached = option.kept ? score : score * follows(before, option.id);
+          const before = words[at]!.opensSentence ? START : previous[i]!;
+          const reached = score * arrival(before, option);
           if (reached > best) {
             best = reached;
             origin = i;
           }
         });
         origins.push(origin);
-        return best * option.evidence;
+        return best;
       });
       // Long texts would otherwise reach zero.
       const highest = Math.max(...next);
@@ -251,16 +284,16 @@ export function createReferenceEngine(data: EngineData): Convert {
     const { start, end, source, opensSentence } = words[at]!;
     const pick = best[at]!;
     const row = options[at]!;
-    const before = opensSentence ? SENTENCE_START : best[at - 1]!.id;
-    const after = words[at + 1]?.opensSentence === false && !best[at + 1]!.kept ? best[at + 1] : undefined;
+    const before = opensSentence ? START : best[at - 1]!;
+    const after = words[at + 1]?.opensSentence === false ? best[at + 1] : undefined;
     const likelihood = (option: Option): number => {
-      const arrival = option.kept ? option.evidence : option.evidence * follows(before, option.id);
-      return after ? arrival * follows(option.id, after.id) : arrival;
+      const reached = arrival(before, option);
+      return after ? reached * arrival(option, after) : reached;
     };
     const scored = row.map(option => ({ option, score: likelihood(option) }));
     const sum = scored.reduce((all, { score }) => all + score, 0);
     // A Latin word that is not English and has no Greek spelling is a guess, not a certainty.
-    const unknown = row.length === 1 && /[a-z]/i.test(source) && !english.has(pick.word);
+    const unknown = row.length === 1 && /[a-z]/i.test(source) && !pick.english;
     return {
       start,
       end,

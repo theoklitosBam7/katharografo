@@ -15,6 +15,8 @@ This repository holds the conversion engine and its accuracy test. The app comes
 3. It adds the full words for common shorthand, such as δεν for `dn` and και for `k`.
 4. It picks the row of words that fits the sentence best, from how often words and word pairs appear in real texts.
 
+It keeps English words. Short ones such as `to` and `me` are also Greeklish, so the words around them decide.
+
 It leaves links, email addresses, mentions and hashtags as they are. For each word it also reports how certain it is, and up to four other spellings.
 
 The engine is written in [Blood](https://github.com/anomalyco/blood) and runs as WebAssembly. `src/reference-engine.ts` is a TypeScript twin. The tests compare the two, and it is the fallback if WebAssembly does not load.
@@ -26,16 +28,16 @@ We score the engine on 339 real messages that people transliterated by hand, fro
 | Messages                 | Wrong words |
 | ------------------------ | ----------- |
 | Gazzetta, accepted (100) | 10.5%       |
-| Gazzetta, rejected (113) | 13.4%       |
-| Survivor bot (126)       | 16.8%       |
-| **All**                  | **13.0%**   |
+| Gazzetta, rejected (113) | 13.3%       |
+| Survivor bot (126)       | 16.2%       |
+| **All**                  | **12.9%**   |
 
-We used the Gazzetta messages to improve the typing rules and choose the shorthand words. An earlier prototype was tuned on all three sets, so none of them is a fully independent test.
+We used the Gazzetta messages to improve the typing rules and choose the shorthand words. An earlier prototype and the English rules were tuned on all three sets, so none of them is a fully independent test.
 
 Known limits:
 
 - Names and slang that the engine does not know stay in Latin letters.
-- Short English words such as `is` can become Greek.
+- Some English words that sound like Greek ones still become Greek, such as `boss` (φως) and a sentence that starts with `My` (Μη).
 
 ## Development
 

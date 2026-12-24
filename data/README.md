@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `dictionary.txt` | 826,887 Greek words | [MPL 1.1](MPL-1.1.txt) |
 | `language.bin` | How often 116,345 words and 423,887 word pairs appear in texts | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| `english.txt` | 11,059 common English words | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `english.txt` | 11,326 common English words, and 193 that often follow "I" | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 ## Sources
 
@@ -25,7 +25,7 @@ We changed the file on 24 December 2026:
 - [Tatoeba](https://tatoeba.org) sentences by its contributors, [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). Each one counts 20 times.
 - [Common Voice](https://github.com/common-voice/common-voice) Greek sentences, CC0. Each one counts 4 times.
 
-**English words.** Words of four or more letters that appear at least three times in the Common Voice English sentences.
+**English words.** Words from the Common Voice English sentences: those of four or more letters that appear at least 3 times, and shorter ones that appear at least 50 times. A line such as `i love` marks a word that follows "I" at least 5 times.
 
 ## Layout
 

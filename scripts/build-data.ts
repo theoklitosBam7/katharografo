@@ -13,6 +13,9 @@ const WEIGHT = { parliament: 1, tatoeba: 20, commonVoice: 4 };
 const TRUSTED_COUNT = 12;
 const SMALLEST_PAIR_COUNT = 3;
 const SMALLEST_ENGLISH_COUNT = 3;
+// Short words clash with Greeklish more often, so they must be common.
+const SMALLEST_SHORT_ENGLISH_COUNT = 50;
+const SMALLEST_AFTER_I_COUNT = 5;
 
 const WORD = /[\p{L}\p{N}]+/gu;
 const SENTENCE_END = /(?<=[.!;…·])\s+|\n/;
@@ -133,12 +136,14 @@ const dictionaryWords = bySound(dictionary.values());
 writeFileSync('data/dictionary.txt', lines(dictionaryWords));
 
 const english = new Map<string, number>();
-for (const [word] of readFileSync('.cache/common-voice-en.txt', 'utf8')
-  .toLowerCase()
-  .matchAll(/[a-z]{4,}/g)) {
-  add(english, word, 1);
-}
-const englishWords = [...english].filter(([, count]) => count >= SMALLEST_ENGLISH_COUNT).map(([word]) => word);
+const afterI = new Map<string, number>();
+const englishText = readFileSync('.cache/common-voice-en.txt', 'utf8').toLowerCase().replaceAll('’', "'");
+for (const [word] of englishText.matchAll(/[a-z]+(?:'[a-z]+)*/g)) add(english, word, 1);
+for (const [, word = ''] of englishText.matchAll(/(?<![a-z'])i ([a-z]+(?:'[a-z]+)*)/g)) add(afterI, word, 1);
+const englishWords = [...english]
+  .filter(([word, count]) => count >= (word.length > 3 ? SMALLEST_ENGLISH_COUNT : SMALLEST_SHORT_ENGLISH_COUNT))
+  .map(([word]) => word);
+for (const [word, count] of afterI) if (count >= SMALLEST_AFTER_I_COUNT) englishWords.push(`i ${word}`);
 writeFileSync('data/english.txt', lines(englishWords.sort()));
 
 const words = bySound([...counts].filter(([w, n]) => dictionary.has(w) || n >= TRUSTED_COUNT).map(([w]) => w));

@@ -2,7 +2,11 @@ namespace katharografo
 
 // Keeping the Latin letters must score below any known Greek word, unless the word is English.
 priv const KEEP_LATIN: f64 = 4e-11
-priv const KEEP_ENGLISH: f64 = 1.2e-4
+priv const KEEP_ENGLISH: f64 = 3e-5
+// Short English words such as to, me and an are also Greeklish, so they need an English word next to them.
+priv const KEEP_SHORT_ENGLISH: f64 = 3e-6
+priv const AFTER_ENGLISH: f64 = 1e-2
+priv const AFTER_I: f64 = 0.5
 
 priv const MOST_OPTIONS: u64 = 24
 priv const MOST_ALTERNATIVES: u64 = 4
@@ -15,7 +19,12 @@ priv struct Choice {
     id: u64
     evidence: f64
     /// The word stays as the person typed it.
-    kept: bool
+    kept: bool = false
+    english: bool = false
+    /// The English word I, which is also how people type η, οι and ή.
+    is_i: bool = false
+    /// English often has this word after I, as in "I love".
+    follows_i: bool = false
 }
 
 priv fn word_of(d: Data, c: Choice) -> [u8] {
@@ -91,7 +100,7 @@ priv fn greek_choices(d: Data, source: [u8], alone: bool, latin: [u8]) -> Vec<Ch
         while line_has_sound(d, line, sound) {
             let end = line_end(d.dictionary, line)
             let word = d.dictionary[line..end]
-            found.push(Choice { line: .Some(line), id: UNSEEN, evidence: spelling_evidence(latin, word), kept: false })
+            found.push(Choice { line: .Some(line), id: UNSEEN, evidence: spelling_evidence(latin, word) })
             line = end + 1
         }
         let listed = found.len()
@@ -105,13 +114,13 @@ priv fn greek_choices(d: Data, source: [u8], alone: bool, latin: [u8]) -> Vec<Ch
             if known < listed {
                 found[known].id = id
             } else {
-                found.push(Choice { line: .None, id, evidence: spelling_evidence(latin, word), kept: false })
+                found.push(Choice { line: .None, id, evidence: spelling_evidence(latin, word) })
             }
             id += 1
         }
     }
     for word in shorthand(source, alone) {
-        found.push(Choice { line: .None, id: id_of(d, word), evidence: 1.0, kept: false })
+        found.push(Choice { line: .None, id: id_of(d, word), evidence: 1.0 })
     }
     found.sort_by { a, b => by_weight(d, a, b) }
     found.truncate(MOST_OPTIONS)
@@ -149,6 +158,18 @@ priv fn latin_small(word: [u8]) -> Vec<u8> {
     small
 }
 
+/// A word as the English list writes it: small letters and a straight apostrophe.
+priv fn english_form(word: [u8]) -> std.bytes.Bytes {
+    let form = std.bytes.Bytes.with_capacity(word.len())
+    let at: u64 = 0
+    while at < word.len() {
+        let read = letter_at(word, at)
+        if read.code == '’' { form.push_byte('\'') } else { let _ = form.push_scalar(read.code) }
+        at += read.width
+    }
+    std.bytes.Bytes.from_vec(latin_small(form))
+}
+
 priv fn greek_small(word: [u8]) -> std.bytes.Bytes {
     let small = std.bytes.Bytes.with_capacity(word.len())
     let at: u64 = 0
@@ -161,15 +182,42 @@ priv fn greek_small(word: [u8]) -> std.bytes.Bytes {
 }
 
 priv fn choices_for(d: Data, source: [u8], alone: bool) -> Vec<Choice> {
-    if !is_plain_latin(source) {
-        return [Choice { line: .None, id: id_of(d, greek_small(source)), evidence: 1.0, kept: true }]
+    let word = english_form(source)
+    let after_i = std.bytes.Bytes.with_capacity(word.len() + 2)
+    after_i.push_str("i ")
+    after_i.push_bytes(word)
+    let kept = Choice {
+        line: .None,
+        id: UNSEEN,
+        evidence: KEEP_LATIN,
+        kept: true,
+        english: is_english(d, word),
+        is_i: word.len() == 1 && word.byte(0) == 'i',
+        follows_i: is_english(d, after_i),
     }
-    let latin = latin_small(source)
-    let choices = greek_choices(d, source, alone, latin)
-    let evidence = if is_english(d, latin) { KEEP_ENGLISH } else { KEEP_LATIN }
-    choices.push(Choice { line: .None, id: UNSEEN, evidence, kept: true })
+    let plain_latin = is_plain_latin(source)
+    if !plain_latin {
+        kept.id = id_of(d, greek_small(source))
+        kept.evidence = 1.0
+    }
+    if kept.english { kept.evidence = if word.len() > 3 { KEEP_ENGLISH } else { KEEP_SHORT_ENGLISH } }
+    if !plain_latin { return [kept] }
+    let choices = greek_choices(d, source, alone, latin_small(source))
+    choices.push(kept)
     choices
 }
+
+/// How well `choice` fits after `before`.
+priv fn arrival(d: Data, before: Choice, choice: Choice) -> f64 {
+    if !choice.kept { return choice.evidence * follows(d, before.id, choice.id) }
+    if before.is_i && choice.follows_i { return AFTER_I }
+    // Between two English words, a lone i can still be the Greek ή, so it gets no help.
+    if before.english && choice.english && !choice.is_i { return AFTER_ENGLISH }
+    choice.evidence
+}
+
+/// Stands before the first word of a sentence.
+priv fn sentence_start() -> Choice { Choice { line: .None, id: SENTENCE_START, evidence: 1.0 } }
 
 /// The position of the most likely choice for each word, for the whole text (the Viterbi algorithm).
 priv fn choose_best(d: Data, words: Vec<Token>, choices: Vec<Vec<Choice>>) -> Vec<u64> {
@@ -183,16 +231,15 @@ priv fn choose_best(d: Data, words: Vec<Token>, choices: Vec<Vec<Choice>>) -> Ve
             let best: f64 = -1.0
             let origin: u64 = 0
             for i in 0..scores.len() {
-                let before = if words[at].opens_sentence { SENTENCE_START } else { choices[at - 1][i].id }
-                let reached = if choice.kept { scores[i] } else { scores[i] * follows(d, before, choice.id) }
+                let before = if words[at].opens_sentence { sentence_start() } else { choices[at - 1][i] }
+                let reached = scores[i] * arrival(d, before, choice)
                 if reached > best {
                     best = reached
                     origin = i
                 }
             }
-            let score = best * choice.evidence
-            if score > highest { highest = score }
-            next.push(score)
+            if best > highest { highest = best }
+            next.push(best)
             origins.push(origin)
         }
         // Long texts would otherwise reach zero.
@@ -237,9 +284,9 @@ priv fn push_word(d: Data, mut out: std.bytes.Bytes, latin: [u8], choice: Choice
 }
 
 /// How well one choice fits between the words that were picked on both sides.
-priv fn likelihood(d: Data, choice: Choice, before: u64, after: Option<u64>) -> f64 {
-    let arrival = if choice.kept { choice.evidence } else { choice.evidence * follows(d, before, choice.id) }
-    if after is .Some(next) { arrival * follows(d, choice.id, next) } else { arrival }
+priv fn likelihood(d: Data, choice: Choice, before: Choice, after: Option<Choice>) -> f64 {
+    let reached = arrival(d, before, choice)
+    if after is .Some(next) { reached * arrival(d, choice, next) } else { reached }
 }
 
 priv fn describe(
@@ -255,10 +302,10 @@ priv fn describe(
     let source = text[word.start..word.end]
     let row = choices[at].view_of()
     let pick = best[at]
-    let before = if word.opens_sentence { SENTENCE_START } else { choices[at - 1][best[at - 1]].id }
-    let after: Option<u64> = .None
-    if at + 1 < words.len() && !words[at + 1].opens_sentence && !choices[at + 1][best[at + 1]].kept {
-        after = .Some(choices[at + 1][best[at + 1]].id)
+    let before = if word.opens_sentence { sentence_start() } else { choices[at - 1][best[at - 1]] }
+    let after: Option<Choice> = .None
+    if at + 1 < words.len() && !words[at + 1].opens_sentence {
+        after = .Some(choices[at + 1][best[at + 1]])
     }
     let scores: Vec<f64> = []
     let sum: f64 = 0.0
@@ -268,7 +315,7 @@ priv fn describe(
         sum += score
     }
     // A Latin word that is not English and has no Greek spelling is a guess, not a certainty.
-    let unknown = row.len() == 1 && has_latin_letter(source) && !is_english(d, latin_small(source))
+    let unknown = row.len() == 1 && has_latin_letter(source) && !row[pick].english
     out.push_u64(word.start)
     out.push_byte('\t')
     out.push_u64(word.end)

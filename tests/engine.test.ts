@@ -41,6 +41,24 @@ test('leaves links, addresses, names of accounts and English alone', () => {
   assert.equal(convert('des www.example.com/kala, kala?').text, 'δες www.example.com/kala, καλά;');
 });
 
+test('the words around a short word decide whether it is English', () => {
+  const english = [
+    'What time is it?',
+    'I love you',
+    "I don't know what to do",
+    'I don’t know',
+    'do you want to go out',
+  ];
+  for (const text of english) assert.equal(convert(text).text, text);
+  const mixed = {
+    'to meeting einai avrio': 'το meeting είναι αύριο',
+    'as pame gia coffee an thes': 'ας πάμε για coffee αν θες',
+    'thank you para poly': 'thank you πάρα πολύ',
+    'I omada mou kai i Google': 'Η ομάδα μου και η Google',
+  };
+  for (const [latin, greek] of Object.entries(mixed)) assert.equal(convert(latin).text, greek);
+});
+
 test('reports positions, doubts and other spellings', () => {
   const { words } = convert('😀 kala qwrtzx');
   assert.deepEqual(
@@ -91,6 +109,12 @@ test('gives the same answer as the TypeScript twin', () => {
       'THELO',
       'Athina',
       'file',
+      ' is ',
+      ' to ',
+      ' I ',
+      ' love ',
+      ' don’t ',
+      " don't ",
       'καλά',
       'Άννα',
       'ΐ',
