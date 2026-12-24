@@ -7,7 +7,7 @@ thelo na pao sti thalassa   →   θέλω να πάω στη θάλασσα
 θελω να παω στη θαλασσα     →   θέλω να πάω στη θάλασσα
 ```
 
-You type on a notebook page, and each word turns into Greek when you finish it. A red line marks the words that the engine is less sure about. Click a word to choose another spelling. The page remembers your choice for names and rare words, but for everyday words such as της and τις the choice counts only in that place.
+You type on a notebook page, and each word turns into Greek when you finish it. A red line marks the words that the engine is less sure about, and a red mark in the margin shows their lines. Click a word to choose another spelling. The page remembers your choice for names and rare words, but for everyday words such as της and τις the choice counts only in that place.
 
 You can save your words to a text file and add them again in another browser.
 

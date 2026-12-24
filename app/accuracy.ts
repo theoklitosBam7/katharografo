@@ -1,5 +1,5 @@
 // The page that says how many mistakes the app makes. scripts/accuracy.ts measures the numbers.
-import '@fontsource-variable/commissioner';
+import '@fontsource-variable/commissioner/full.css';
 import './style.css';
 import scores from './scores.json' with { type: 'json' };
 import { startSettings } from './settings.ts';

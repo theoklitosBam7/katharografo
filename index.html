@@ -48,58 +48,92 @@
                 enterkeyhint="enter"
             /></span>
           </div>
+          <div class="examples" id="examples" hidden>
+            <p id="examples-title"></p>
+            <ul id="examples-list"></ul>
+          </div>
+          <div id="marks"></div>
         </div>
         <div class="picker" id="picker" role="dialog" hidden></div>
         <div class="bar">
-          <p id="status" role="status"></p>
-          <button id="retry" hidden></button>
-          <label><input type="checkbox" id="show-typed" checked /> <span id="show-typed-label"></span></label>
-          <button id="clear"></button>
-          <button id="check"></button>
-          <button id="share" hidden></button>
-          <button id="copy" class="primary"></button>
+          <div class="review">
+            <p id="status" role="status"></p>
+            <button id="retry" hidden></button>
+            <button id="check" hidden></button>
+          </div>
+          <div class="actions">
+            <label class="tool" id="show-typed-tool">
+              <input type="checkbox" id="show-typed" />
+              <span class="both" aria-hidden="true"><small>a</small>α</span>
+              <span class="name" id="show-typed-label"></span>
+            </label>
+            <button class="tool" id="undo">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8.5 5 4 9.5 8.5 14M4.5 9.5H14a5 5 0 0 1 0 10H9" />
+              </svg>
+              <span class="name" id="undo-label"></span>
+            </button>
+            <button class="tool" id="clear">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M13.5 3.5H6v17h12V8zM13.5 3.5V8H18M12 11.5v5M9.5 14h5" />
+              </svg>
+              <span class="name" id="clear-label"></span>
+            </button>
+            <button class="tool" id="share" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 15V3.5M7.5 7.5 12 3.5l4.5 4M6 11.5H5v9h14v-9h-1" />
+              </svg>
+              <span class="name" id="share-label"></span>
+            </button>
+            <button id="copy" class="primary"></button>
+          </div>
         </div>
       </section>
-      <section class="spellings">
-        <h2 id="spellings-title" tabindex="-1"></h2>
-        <p id="spellings-help"></p>
-        <ul id="spellings"></ul>
-        <div class="files">
-          <button id="export"></button>
-          <button id="import"></button>
-          <input id="import-file" type="file" accept=".txt,text/plain" hidden />
+      <div class="below">
+        <section class="spellings">
+          <h2 id="spellings-title" tabindex="-1"></h2>
+          <p id="spellings-help"></p>
+          <ul id="spellings"></ul>
+          <div class="files">
+            <button id="export"></button>
+            <button id="import"></button>
+            <input id="import-file" type="file" accept=".txt,text/plain" hidden />
+          </div>
+          <p id="files-status" role="status"></p>
+        </section>
+        <div class="about">
+          <p id="private"></p>
+          <p id="offline" hidden></p>
+          <button id="install" hidden></button>
+          <a id="accuracy" href="accuracy.html"></a>
+          <details class="credits">
+            <summary id="credits"></summary>
+            <ul>
+              <li>
+                <span id="credit-dictionary"></span>
+                <a href="https://github.com/LibreOffice/dictionaries/tree/master/el_GR">elspell 0.9</a>, Steve
+                Stavropoulos, MPL 1.1.
+                <a id="credit-changed" href="https://github.com/theoklitosBam7/katharografo/tree/main/data"></a>
+              </li>
+              <li>
+                <span id="credit-counts"></span>
+                <a href="https://doi.org/10.5281/zenodo.7005201">Greek Parliament Proceedings</a>, Konstantina Dritsa,
+                Kaiti Thoma, John Pavlopoulos, Panagiotis Louridas,
+                <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>;
+                <a href="https://tatoeba.org">Tatoeba</a>,
+                <a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>;
+                <a href="https://github.com/common-voice/common-voice">Common Voice</a>, CC0
+              </li>
+              <li>
+                <span id="credit-font"></span>
+                <a href="https://github.com/kosbarts/Commissioner">Commissioner</a>, The Commissioner Project Authors,
+                SIL OFL 1.1
+              </li>
+            </ul>
+            <p><a id="licences"></a> · <a id="source" href="https://github.com/theoklitosBam7/katharografo"></a></p>
+          </details>
         </div>
-        <p id="files-status" role="status"></p>
-      </section>
-      <p class="private" id="private"></p>
-      <p class="private" id="offline" hidden></p>
-      <button id="install" hidden></button>
-      <p class="more"><a id="accuracy" href="accuracy.html"></a></p>
-      <details class="credits">
-        <summary id="credits"></summary>
-        <ul>
-          <li>
-            <span id="credit-dictionary"></span>
-            <a href="https://github.com/LibreOffice/dictionaries/tree/master/el_GR">elspell 0.9</a>, Steve Stavropoulos,
-            MPL 1.1. <a id="credit-changed" href="https://github.com/theoklitosBam7/katharografo/tree/main/data"></a>
-          </li>
-          <li>
-            <span id="credit-counts"></span>
-            <a href="https://doi.org/10.5281/zenodo.7005201">Greek Parliament Proceedings</a>, Konstantina Dritsa, Kaiti
-            Thoma, John Pavlopoulos, Panagiotis Louridas,
-            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>;
-            <a href="https://tatoeba.org">Tatoeba</a>,
-            <a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>;
-            <a href="https://github.com/common-voice/common-voice">Common Voice</a>, CC0
-          </li>
-          <li>
-            <span id="credit-font"></span>
-            <a href="https://github.com/kosbarts/Commissioner">Commissioner</a>, The Commissioner Project Authors, SIL
-            OFL 1.1
-          </li>
-        </ul>
-        <p><a id="licences"></a> · <a id="source" href="https://github.com/theoklitosBam7/katharografo"></a></p>
-      </details>
+      </div>
     </main>
   </body>
 </html>

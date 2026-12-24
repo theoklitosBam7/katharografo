@@ -1,4 +1,4 @@
-import '@fontsource-variable/commissioner';
+import '@fontsource-variable/commissioner/full.css';
 import './style.css';
 import { rewrite, type Convert } from '../src/conversion.ts';
 import { emptyDraft, openRun, pickSpelling, replace, type Draft } from './draft.ts';
@@ -15,7 +15,7 @@ import {
   type ShownWord,
   type Spellings,
 } from './spellings.ts';
-import { loadDraft, loadSpellings, saveDraft, saveSpellings } from './storage.ts';
+import { loadDraft, loadShowTyped, loadSpellings, saveDraft, saveShowTyped, saveSpellings } from './storage.ts';
 import { strings, type Language } from './strings.ts';
 
 /** A stretch of text on the page, with its position in the draft. */
@@ -38,8 +38,12 @@ const textBox = find('text');
 const typing = find('typing');
 const input = find<HTMLInputElement>('input');
 const picker = find('picker');
+const examples = find('examples');
+const marks = find('marks');
 const status = find('status');
 const retryButton = find<HTMLButtonElement>('retry');
+const showTyped = find<HTMLInputElement>('show-typed');
+const undoButton = find<HTMLButtonElement>('undo');
 const clearButton = find<HTMLButtonElement>('clear');
 const checkButton = find<HTMLButtonElement>('check');
 const exportButton = find<HTMLButtonElement>('export');
@@ -49,6 +53,15 @@ const shareButton = find<HTMLButtonElement>('share');
 const copyButton = find<HTMLButtonElement>('copy');
 
 const MOST_UNDO_STEPS = 200;
+
+const EXAMPLES = [
+  { typed: 'thelo na pao sti thalassa', note: 'greeklish' },
+  { typed: 'που εισαι τωρα; σε περιμενω', note: 'accents' },
+  { typed: 'avrio pame sinema me ton Spanoulh', note: 'name' },
+] as const;
+
+/** On a phone, a focus in the text opens the keyboard, so there we wait until the person asks for it. */
+const opensNoKeyboard = matchMedia('(pointer: fine)').matches;
 
 let convert: Convert = text => ({ text, words: [], questionMarks: [] });
 let loading: 'loading' | 'ready' | 'failed' = 'loading';
@@ -73,6 +86,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   return created;
 }
 
+const pieceOf = (word: ShownWord) => pieces.find(({ start, end }) => start === word.start && end === word.end);
 const isTyping = () => document.activeElement === input;
 /** While the person types, their word is in the input. Otherwise the page shows it in Greek like the others. */
 const hiddenRun = () => (isTyping() ? { from: draft.from, to: draft.to } : { from: draft.to, to: draft.to });
@@ -158,7 +172,74 @@ function render(): void {
   textBox.classList.toggle('resting', !isTyping());
   showInput(isTyping() ? draft.text.slice(draft.from, draft.to) : '');
   showStatus();
+  showMarks();
   saveDraft(draft);
+}
+
+/** Puts a red mark in the margin next to each line that has a word to check, as a teacher does. */
+function showMarks(): void {
+  const t = strings[language];
+  const top = page.getBoundingClientRect().top;
+  const lines = new Map<number, ShownWord>();
+  for (const word of doubtfulWords()) {
+    const box = pieceOf(word)?.element.getBoundingClientRect();
+    if (!box) continue;
+    const line = Math.round(box.top - top);
+    if (!lines.has(line)) lines.set(line, word);
+  }
+  marks.replaceChildren(
+    ...[...lines].map(([line, word]) => {
+      // The words themselves and the check button do the same for a keyboard or a screen reader.
+      const mark = element('button', 'mark', t.mark);
+      mark.type = 'button';
+      mark.tabIndex = -1;
+      mark.title = t.markHelp;
+      mark.setAttribute('aria-hidden', 'true');
+      mark.style.top = `${line}px`;
+      mark.onclick = event => {
+        // For the page, a click outside the words means that the person wants to type there.
+        event.stopPropagation();
+        startChecking(word);
+      };
+      return mark;
+    }),
+  );
+}
+
+/** Shows how the typed words between two positions turn into Greek, one after the other. */
+function showWriting(from: number, to: number): void {
+  const written = pieces.filter(
+    ({ element, start, end }) => element.matches('.word:not(.kept)') && start >= from && end <= to,
+  );
+  for (const [order, { element }] of written.entries()) {
+    element.style.setProperty('--order', String(Math.min(order, 12)));
+    element.classList.add('written');
+  }
+}
+
+function showExamples(): void {
+  const t = strings[language];
+  find('examples-title').textContent = t.examples;
+  find('examples-list').replaceChildren(
+    ...EXAMPLES.map(({ typed, note }) => {
+      const item = element('li', '', '');
+      const button = element('button', '', typed);
+      button.type = 'button';
+      button.append(element('small', '', t.exampleNotes[note]));
+      button.onclick = event => {
+        event.stopPropagation();
+        keepForUndo();
+        // The space ends the last word, so that it also turns into Greek.
+        const text = `${typed} `;
+        draft = replace(emptyDraft, 0, 0, text);
+        if (opensNoKeyboard) typeAt(text.length);
+        else render();
+        showWriting(0, text.length);
+      };
+      item.append(button);
+      return item;
+    }),
+  );
 }
 
 function showInput(value: string): void {
@@ -169,7 +250,7 @@ function showInput(value: string): void {
 }
 
 /** Safari drops a click when the label is written again between mouse down and mouse up, as happens on blur. */
-function showLabel(button: HTMLButtonElement, label: string): void {
+function showLabel(button: HTMLElement, label: string): void {
   if (button.textContent !== label) button.textContent = label;
 }
 
@@ -180,12 +261,15 @@ function showStatus(message?: string): void {
   const ready = message ?? usual;
   status.textContent = { loading: t.loading, failed: t.loadFailed, ready }[loading];
   retryButton.hidden = loading !== 'failed';
-  checkButton.disabled = count === 0;
+  checkButton.hidden = count === 0 || loading !== 'ready';
+  examples.hidden = draft.text !== '';
   copyButton.disabled = shareButton.disabled = draft.text.trim() === '' || loading !== 'ready';
   showLabel(copyButton, t.copy);
   const canRestore = draft.text === '' && Boolean(undoSteps.at(-1)?.draft.text);
-  showLabel(clearButton, canRestore ? t.restore : t.clear);
-  clearButton.disabled = draft.text === '' && !canRestore;
+  showLabel(find('undo-label'), canRestore ? t.restore : t.undo);
+  undoButton.classList.toggle('restores', canRestore);
+  undoButton.disabled = undoSteps.length === 0;
+  clearButton.disabled = draft.text === '';
 }
 
 function showSpellings(): void {
@@ -194,7 +278,8 @@ function showSpellings(): void {
   exportButton.disabled = spellings.size === 0;
   find('spellings').replaceChildren(
     ...[...spellings].map(([typed, spelling]) => {
-      const item = element('li', '', `${typed} = ${spelling}`);
+      const item = element('li', '', '');
+      item.append(element('span', '', typed), element('span', '', spelling));
       const forget = element('button', 'forget', '×');
       forget.setAttribute('aria-label', t.forget(typed, spelling));
       forget.onclick = () => {
@@ -219,7 +304,8 @@ function showLanguage(): void {
     'show-typed-label': t.showTyped,
     retry: t.retry,
     check: t.check,
-    share: t.share,
+    'clear-label': t.clear,
+    'share-label': t.share,
     'spellings-title': t.spellings,
     'spellings-help': t.spellingsHelp,
     export: t.export,
@@ -237,10 +323,16 @@ function showLanguage(): void {
     source: t.source,
   };
   for (const [id, text] of Object.entries(texts)) find(id).textContent = text;
+  // A narrow page shows these controls without their names.
+  find('show-typed-tool').title = t.showTyped;
+  undoButton.title = t.undo;
+  clearButton.title = t.clear;
+  shareButton.title = t.share;
   sheet.setAttribute('aria-label', t.sheet);
   picker.setAttribute('aria-label', t.picker);
   input.setAttribute('aria-label', t.input);
   showSpellings();
+  showExamples();
   render();
 }
 
@@ -264,8 +356,10 @@ function typeAt(position: number): void {
 
 function insert(from: number, to: number, text: string): void {
   if (!changed) keepForUndo();
+  const openFrom = Math.min(draft.from, from);
   draft = replace(draft, from, to, text);
   typeAt(from + text.length);
+  if (text) showWriting(openFrom, from + text.length);
 }
 
 function undo(): void {
@@ -277,7 +371,8 @@ function undo(): void {
     saveSpellings(spellings);
     showSpellings();
   }
-  typeAt(draft.to);
+  if (opensNoKeyboard || isTyping()) typeAt(draft.to);
+  else render();
 }
 
 function readInput(): void {
@@ -290,6 +385,7 @@ function readInput(): void {
   changed = true;
   if (/\s/.test(value)) {
     typeAt(from + (input.selectionStart ?? value.length));
+    showWriting(from, from + value.length);
     return;
   }
   // The other words stay as they are until this one is complete. Only their positions change.
@@ -300,6 +396,7 @@ function readInput(): void {
     place.end += moved;
   }
   showInput(value);
+  showMarks();
   saveDraft(draft);
 }
 
@@ -350,7 +447,7 @@ function openPicker(word: ShownWord): void {
   if (isTyping()) input.blur();
   closePicker();
   const t = strings[language];
-  const anchor = pieces.find(piece => piece.start === word.start && piece.end === word.end)?.element;
+  const anchor = pieceOf(word)?.element;
   if (!anchor) return;
   openWord = word;
   anchor.classList.add('open');
@@ -365,7 +462,16 @@ function openPicker(word: ShownWord): void {
     button.onclick = () => choose(word, spelling);
     return button;
   };
-  picker.replaceChildren(element('p', '', t.youTyped(word.typed)));
+  const header = element('header', '', '');
+  header.append(element('p', '', t.youTyped(word.typed)));
+  const next = nextDoubtful(word.start);
+  if (next && next.start !== word.start) {
+    const skip = element('button', 'quiet', t.skip);
+    skip.type = 'button';
+    skip.onclick = () => startChecking(next);
+    header.append(skip);
+  }
+  picker.replaceChildren(header);
   for (const spelling of suggestions) picker.append(option(spelling));
   picker.append(option(word.typed, t.keepTyped));
 
@@ -382,7 +488,7 @@ function openPicker(word: ShownWord): void {
     const spelling = field.value.trim();
     if (spelling) choose(word, spelling);
   };
-  const edit = element('button', 'edit', t.edit);
+  const edit = element('button', 'quiet', t.edit);
   edit.type = 'button';
   edit.onclick = () => typeAt(word.end);
   picker.append(other, edit);
@@ -393,8 +499,14 @@ function openPicker(word: ShownWord): void {
   const left = Math.min(box.left - around.left, around.width - picker.offsetWidth - 8);
   picker.style.left = `${Math.max(8, left)}px`;
   picker.style.top = `${box.bottom - around.top + 6}px`;
-  picker.querySelector('button')!.focus({ preventScroll: true });
+  picker.querySelector<HTMLElement>('.option')!.focus({ preventScroll: true });
   picker.scrollIntoView({ block: 'nearest' });
+}
+
+/** Opens a word, and goes on to the next doubtful one after each choice. */
+function startChecking(word: ShownWord): void {
+  checking = true;
+  openPicker(word);
 }
 
 function nextDoubtful(after: number): ShownWord | undefined {
@@ -507,9 +619,7 @@ document.addEventListener('pointerdown', event => {
 
 checkButton.onclick = () => {
   const next = nextDoubtful(openWord?.start ?? -1);
-  if (!next) return;
-  checking = true;
-  openPicker(next);
+  if (next) startChecking(next);
 };
 const greekText = () => rewrite(draft.text, words, questionMarks);
 // Firefox on a computer has no share menu.
@@ -533,15 +643,21 @@ copyButton.onclick = async () => {
   else showStatus(t.copyFailed);
 };
 retryButton.onclick = () => void start();
+undoButton.onclick = undo;
 clearButton.onclick = () => {
-  if (draft.text === '') return undo();
   keepForUndo();
   draft = emptyDraft;
   typeAt(0);
 };
-find<HTMLInputElement>('show-typed').onchange = event => {
-  page.classList.toggle('without-typed', !(event.target as HTMLInputElement).checked);
+showTyped.checked = loadShowTyped();
+page.classList.toggle('without-typed', !showTyped.checked);
+showTyped.onchange = () => {
+  page.classList.toggle('without-typed', !showTyped.checked);
+  saveShowTyped(showTyped.checked);
 };
+// The lines break at other words when the width changes or the font arrives.
+new ResizeObserver(showMarks).observe(textBox);
+document.fonts.addEventListener('loadingdone', showMarks);
 exportButton.onclick = () => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([writeSpellings(spellings)], { type: 'text/plain' }));
@@ -602,8 +718,7 @@ startSettings(chosen => {
   language = chosen;
   showLanguage();
 });
-// On a phone, this would open the keyboard before the person asks for it.
-if (matchMedia('(pointer: fine)').matches) typeAt(draft.to);
+if (opensNoKeyboard) typeAt(draft.to);
 offerInstall();
 void addSharedText();
 void start();

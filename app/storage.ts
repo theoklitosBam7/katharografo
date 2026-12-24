@@ -33,6 +33,9 @@ export const saveDraft = (draft: Draft): void => write(draftStorage, 'draft', dr
 export const loadSpellings = (): Spellings => new Map(read<[string, string][]>(device, 'spellings', []));
 export const saveSpellings = (spellings: Spellings): void => write(device, 'spellings', [...spellings]);
 
+export const loadShowTyped = (): boolean => read(device, 'show-typed', true);
+export const saveShowTyped = (shown: boolean): void => write(device, 'show-typed', shown);
+
 /** With auto, the page follows the device. */
 export type Appearance = 'auto' | 'light' | 'dark';
 

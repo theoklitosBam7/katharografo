@@ -1,5 +1,5 @@
 // The page for addresses that do not exist.
-import '@fontsource-variable/commissioner';
+import '@fontsource-variable/commissioner/full.css';
 import './style.css';
 import { startSettings } from './settings.ts';
 import { strings } from './strings.ts';
