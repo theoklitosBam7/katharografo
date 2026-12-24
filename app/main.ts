@@ -147,6 +147,11 @@ function showInput(value: string): void {
   typing.dataset.value = value || input.placeholder;
 }
 
+/** Safari drops a click when the label is written again between mouse down and mouse up, as happens on blur. */
+function showLabel(button: HTMLButtonElement, label: string): void {
+  if (button.textContent !== label) button.textContent = label;
+}
+
 function showStatus(message?: string): void {
   const t = strings[language];
   const count = doubtfulWords().length;
@@ -156,9 +161,9 @@ function showStatus(message?: string): void {
   retryButton.hidden = loading !== 'failed';
   checkButton.disabled = count === 0;
   copyButton.disabled = draft.text.trim() === '' || loading !== 'ready';
-  copyButton.textContent = t.copy;
+  showLabel(copyButton, t.copy);
   const canRestore = draft.text === '' && Boolean(undoSteps.at(-1)?.draft.text);
-  clearButton.textContent = canRestore ? t.restore : t.clear;
+  showLabel(clearButton, canRestore ? t.restore : t.clear);
   clearButton.disabled = draft.text === '' && !canRestore;
 }
 
