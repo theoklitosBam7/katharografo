@@ -15,7 +15,7 @@ Your text and your words stay on your device. On the website, the text is gone w
 
 After the first visit, the page also opens without a connection. You can install it as an app: in Chrome and Edge with the button on the page, on an iPhone with Share and then "Add to Home Screen".
 
-On Android, other apps can share text with the installed app. It goes below the text on the page, and it does not leave the device.
+The "Share" button sends the Greek text to another app. On Android, other apps can also share text with the installed app. It goes below the text on the page, and it does not leave the device.
 
 ## How it works
 

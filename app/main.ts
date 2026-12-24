@@ -45,6 +45,7 @@ const checkButton = find<HTMLButtonElement>('check');
 const exportButton = find<HTMLButtonElement>('export');
 const importFile = find<HTMLInputElement>('import-file');
 const filesStatus = find('files-status');
+const shareButton = find<HTMLButtonElement>('share');
 const copyButton = find<HTMLButtonElement>('copy');
 
 const MOST_UNDO_STEPS = 200;
@@ -180,7 +181,7 @@ function showStatus(message?: string): void {
   status.textContent = { loading: t.loading, failed: t.loadFailed, ready }[loading];
   retryButton.hidden = loading !== 'failed';
   checkButton.disabled = count === 0;
-  copyButton.disabled = draft.text.trim() === '' || loading !== 'ready';
+  copyButton.disabled = shareButton.disabled = draft.text.trim() === '' || loading !== 'ready';
   showLabel(copyButton, t.copy);
   const canRestore = draft.text === '' && Boolean(undoSteps.at(-1)?.draft.text);
   showLabel(clearButton, canRestore ? t.restore : t.clear);
@@ -218,6 +219,7 @@ function showLanguage(): void {
     'show-typed-label': t.showTyped,
     retry: t.retry,
     check: t.check,
+    share: t.share,
     'spellings-title': t.spellings,
     'spellings-help': t.spellingsHelp,
     export: t.export,
@@ -509,10 +511,21 @@ checkButton.onclick = () => {
   checking = true;
   openPicker(next);
 };
+const greekText = () => rewrite(draft.text, words, questionMarks);
+// Firefox on a computer has no share menu.
+shareButton.hidden = !('share' in navigator);
+shareButton.onclick = async () => {
+  try {
+    await navigator.share({ text: greekText() });
+  } catch (error) {
+    // The person closed the menu.
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+    showStatus(strings[language].shareFailed);
+  }
+};
 copyButton.onclick = async () => {
   const t = strings[language];
-  const text = rewrite(draft.text, words, questionMarks);
-  const copied = await navigator.clipboard.writeText(text).then(
+  const copied = await navigator.clipboard.writeText(greekText()).then(
     () => true,
     () => false,
   );
