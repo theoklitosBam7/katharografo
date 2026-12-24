@@ -26,6 +26,8 @@ interface Token {
   opensSentence: boolean;
   /** Spaces surround the word, or a comma or similar mark follows it. */
   alone: boolean;
+  /** An apostrophe follows the word, as in θ' ακούσω. */
+  shortened: boolean;
 }
 
 interface Tokens {
@@ -49,6 +51,9 @@ const KEEP_ENGLISH = 3e-5;
 const KEEP_SHORT_ENGLISH = 3e-6;
 const AFTER_ENGLISH = 1e-2;
 const AFTER_I = 0.5;
+
+// Before an apostrophe, th is θ' and not τη.
+const SHORT_THA = 100;
 
 const MOST_OPTIONS = 24;
 const MOST_ALTERNATIVES = 4;
@@ -96,7 +101,8 @@ function tokenize(text: string, english: Set<string>): Tokens {
         for (const { 0: source, index } of word.matchAll(staysWhole(word, english) ? /.+/g : /[^'’]+/g)) {
           const at = start + index;
           const end = at + source.length;
-          words.push({ start: at, end, source, opensSentence, alone: standsAlone(text, at, end) });
+          const shortened = /['’]/.test(text.charAt(end));
+          words.push({ start: at, end, source, opensSentence, alone: standsAlone(text, at, end), shortened });
           opensSentence = false;
         }
       } else {
@@ -206,7 +212,7 @@ export function createReferenceEngine(data: EngineData): Convert {
   }
 
   /** The Greek words for a word in small letters. A word in Greek letters lacks only its accents. */
-  function greekOptions({ source, alone }: Token, typed: string, isGreek: boolean): Option[] {
+  function greekOptions({ source, alone, shortened }: Token, typed: string, isGreek: boolean): Option[] {
     const found = new Map<string, Option>();
     const fits = (word: string): boolean => !isGreek || plain(word.toLowerCase()) === typed;
     for (const sound of isGreek ? unaccentedSounds(typed) : latinSounds(typed)) {
@@ -225,6 +231,12 @@ export function createReferenceEngine(data: EngineData): Convert {
       }
     }
     for (const word of shorthand(source, alone)) found.set(word, { word, id: idOf(word), evidence: 1, ...GREEK });
+    const theta = shortened && found.get('θ');
+    if (theta) {
+      // The words around θ' are the ones around θα.
+      theta.id = idOf('θα');
+      theta.evidence *= SHORT_THA;
+    }
     const weight = (option: Option): number => option.evidence * (seen(option.id) + UNSEEN_COUNT);
     return [...found.values()]
       .sort((a, b) => weight(b) - weight(a) || (a.word < b.word ? -1 : 1))

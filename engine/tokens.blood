@@ -8,6 +8,8 @@ pub struct Token {
     opens_sentence: bool
     /// Spaces surround the word, or a comma or similar mark follows it.
     alone: bool
+    /// An apostrophe follows the word, as in θ' ακούσω.
+    shortened: bool
 }
 
 pub struct Tokens {
@@ -145,7 +147,9 @@ priv fn stays_whole(d: Data, word: [u8]) -> bool {
 }
 
 priv fn push_word_at(text: [u8], start: u64, end: u64, mut t: Tokens) {
-    t.words.push(Token { start, end, opens_sentence: t.opens_sentence, alone: stands_alone(text, start, end) })
+    let alone = stands_alone(text, start, end)
+    let shortened = end < text.len() && is_apostrophe(letter_at(text, end).code)
+    t.words.push(Token { start, end, opens_sentence: t.opens_sentence, alone, shortened })
     t.opens_sentence = false
 }
 

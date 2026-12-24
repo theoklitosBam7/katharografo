@@ -38,6 +38,18 @@ test('a person who types accents means the words without them', () => {
   assert.equal(convert('Μαρία, ελα εδω').text, 'Μαρία, έλα εδώ');
 });
 
+test('θ before an apostrophe is short for θα', () => {
+  const examples = {
+    "th' akousw": "θ' ακούσω",
+    'Pote th’akouseis?': 'Πότε θ’ακούσεις;',
+    "u' agorasoume": "θ' αγοράσουμε",
+    "θ' αγορασω": "θ' αγοράσω",
+    'th mana': 'τη μάνα',
+    "sto 8' mpike": "στο 8' μπήκε",
+  };
+  for (const [typed, greek] of Object.entries(examples)) assert.equal(convert(typed).text, greek);
+});
+
 test('converts the words on both sides of an apostrophe', () => {
   const examples = {
     'σ’αγαπω πολυ': 'σ’αγαπώ πολύ',
@@ -155,6 +167,9 @@ test('gives the same answer as the TypeScript twin', () => {
       "'s ",
       "'ll ",
       "'n'",
+      " th'",
+      ' θ’',
+      "u' ",
       'καλά',
       'Άννα',
       'θελω',

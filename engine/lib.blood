@@ -8,6 +8,9 @@ priv const KEEP_SHORT_ENGLISH: f64 = 3e-6
 priv const AFTER_ENGLISH: f64 = 1e-2
 priv const AFTER_I: f64 = 0.5
 
+// Before an apostrophe, th is θ' and not τη.
+priv const SHORT_THA: f64 = 100.0
+
 priv const MOST_OPTIONS: u64 = 24
 priv const MOST_ALTERNATIVES: u64 = 4
 
@@ -107,7 +110,7 @@ priv fn same_letters(listed: [u8], small: [u8]) -> bool {
 }
 
 /// The Greek words for a word in small letters. A word in Greek letters lacks only its accents.
-priv fn greek_choices(d: Data, source: [u8], alone: bool, typed: [u8], is_greek: bool) -> Vec<Choice> {
+priv fn greek_choices(d: Data, source: [u8], token: Token, typed: [u8], is_greek: bool) -> Vec<Choice> {
     let found: Vec<Choice> = []
     let sounds = if is_greek { unaccented_sounds(typed) } else { latin_sounds(typed) }
     for sound in sounds {
@@ -137,8 +140,17 @@ priv fn greek_choices(d: Data, source: [u8], alone: bool, typed: [u8], is_greek:
             id += 1
         }
     }
-    for word in shorthand(source, alone) {
+    for word in shorthand(source, token.alone) {
         found.push(Choice { line: .None, id: id_of(d, word), evidence: 1.0 })
+    }
+    if token.shortened {
+        for i in 0..found.len() {
+            if found[i].line.is_some() && word_of(d, found[i]).eq("θ") {
+                // The words around θ' are the ones around θα.
+                found[i].id = id_of(d, "θα")
+                found[i].evidence *= SHORT_THA
+            }
+        }
     }
     found.sort_by { a, b => by_weight(d, a, b) }
     found.truncate(MOST_OPTIONS)
@@ -237,7 +249,7 @@ priv fn has_two_vowels(word: [u8]) -> bool {
     count >= 2
 }
 
-priv fn choices_for(d: Data, source: [u8], alone: bool, has_accents: bool) -> Vec<Choice> {
+priv fn choices_for(d: Data, source: [u8], token: Token, has_accents: bool) -> Vec<Choice> {
     let word = english_form(source)
     let after_i = std.bytes.Bytes.with_capacity(word.len() + 2)
     after_i.push_str("i ")
@@ -262,7 +274,7 @@ priv fn choices_for(d: Data, source: [u8], alone: bool, has_accents: bool) -> Ve
     if kept.english { kept.evidence = if word.len() > 3 { KEEP_ENGLISH } else { KEEP_SHORT_ENGLISH } }
     if !converts { return [kept] }
     let typed = if unaccented { small } else { word }
-    let choices = greek_choices(d, source, alone, typed, unaccented)
+    let choices = greek_choices(d, source, token, typed, unaccented)
     choices.push(kept)
     choices
 }
@@ -429,7 +441,7 @@ pub fn convert(d: Data, text: [u8]) -> std.bytes.Bytes {
         if has_greek_accent(text[word.start..word.end]) { has_accents = true }
     }
     for word in tokens.words {
-        choices.push(choices_for(d, text[word.start..word.end], word.alone, has_accents))
+        choices.push(choices_for(d, text[word.start..word.end], word, has_accents))
     }
     let best = choose_best(d, tokens.words, choices)
     let out = std.bytes.Bytes.new()
