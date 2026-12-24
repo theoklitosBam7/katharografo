@@ -465,6 +465,16 @@ document.addEventListener('keydown', event => {
     button.click();
   }
 });
+// An on-screen keyboard opens after the focus and can cover the open word. The address bar of the browser also
+// changes the height, but by less. It must not move the page while the person reads.
+const LEAST_KEYBOARD_HEIGHT = 100;
+let visibleHeight = visualViewport?.height ?? 0;
+visualViewport?.addEventListener('resize', () => {
+  const { height } = visualViewport!;
+  const isKeyboard = visibleHeight - height > LEAST_KEYBOARD_HEIGHT;
+  visibleHeight = height;
+  if (isKeyboard && isTyping()) typing.scrollIntoView({ block: 'nearest' });
+});
 document.addEventListener('pointerdown', event => {
   if (!sheet.contains(event.target as Node)) closePicker();
 });
