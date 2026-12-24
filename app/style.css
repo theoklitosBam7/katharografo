@@ -464,6 +464,14 @@ header {
   margin-top: 1.25rem;
 }
 
+.private + .private {
+  margin-top: 0.25rem;
+}
+
+#install {
+  margin-top: 0.75rem;
+}
+
 .more {
   margin-top: 0.75rem;
 }

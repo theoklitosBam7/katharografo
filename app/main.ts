@@ -3,6 +3,7 @@ import './style.css';
 import { rewrite, type Convert } from '../src/conversion.ts';
 import { emptyDraft, openRun, pickSpelling, replace, type Draft } from './draft.ts';
 import { loadConverter } from './load.ts';
+import { keepOffline, offerInstall } from './offline.ts';
 import { startSettings } from './settings.ts';
 import licencesUrl from './packed/licences.txt?url';
 import {
@@ -204,6 +205,8 @@ function showLanguage(): void {
     export: t.export,
     import: t.import,
     private: t.private,
+    offline: t.offline,
+    install: t.install,
     accuracy: t.accuracy,
     credits: t.credits,
     'credit-dictionary': t.creditDictionary,
@@ -544,6 +547,7 @@ async function start(): Promise<void> {
   try {
     convert = await loadConverter();
     loading = 'ready';
+    void keepOffline();
   } catch (error) {
     console.error(error);
     loading = 'failed';
@@ -558,4 +562,5 @@ startSettings(chosen => {
 });
 // On a phone, this would open the keyboard before the person asks for it.
 if (matchMedia('(pointer: fine)').matches) typeAt(draft.to);
+offerInstall();
 void start();

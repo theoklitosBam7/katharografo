@@ -13,6 +13,8 @@ You can save your words to a text file and add them again in another browser.
 
 Your text and your words stay on your device. The text is gone when you close the tab.
 
+After the first visit, the page also opens without a connection. You can install it as an app: in Chrome and Edge with the button on the page, on an iPhone with Share and then "Add to Home Screen".
+
 ## How it works
 
 1. The engine reduces a typed word to its sound, so `efharisto`, `eyxaristw` and `euxaristo` all find ευχαριστώ.
@@ -27,6 +29,8 @@ It keeps English words. Short ones such as `to` and `me` are also Greeklish, so 
 It leaves links, email addresses, mentions and hashtags as they are. For each word it also reports how certain it is, and up to four other spellings.
 
 The engine is written in [Blood](https://github.com/anomalyco/blood) and runs as WebAssembly. `src/reference-engine.ts` is a TypeScript twin. The tests compare the two, and it is the fallback if WebAssembly does not load.
+
+`app/service-worker.ts` stores the app on the device. A new version downloads in the background and starts after you close every open page of the app, so an update never touches a text that you are writing.
 
 ## Accuracy
 
@@ -71,6 +75,8 @@ pnpm dev
 | `pnpm sources`  | Downloads the texts for the language data, and the messages, to `.cache/` (about 1.5 GB)                       |
 | `pnpm run data` | Builds `data/` again. Needs the sources                                                                        |
 | `pnpm engine`   | Builds `engine/engine.wasm` again. Needs Blood and `wasm-ld`. `engine/package.blood` pins the version of Blood |
+
+`pnpm preview` also has the service worker, so after a new build you must close its tabs and open the page again. `pnpm dev` has none.
 
 ## Deployment
 
