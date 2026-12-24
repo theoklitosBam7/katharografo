@@ -25,7 +25,8 @@ const device = () => localStorage;
  * On the website the text goes away with the tab, so it does not stay on a shared computer. The installed app keeps it,
  * because a phone can close an app in the background at any time.
  */
-const draftStorage = () => (matchMedia('(display-mode: standalone)').matches ? localStorage : sessionStorage);
+export const keepsDraft = (): boolean => matchMedia('(display-mode: standalone)').matches;
+const draftStorage = () => (keepsDraft() ? localStorage : sessionStorage);
 
 export const loadDraft = (): Draft => read(draftStorage, 'draft', emptyDraft);
 export const saveDraft = (draft: Draft): void => write(draftStorage, 'draft', draft);

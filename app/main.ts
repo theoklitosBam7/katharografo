@@ -15,7 +15,15 @@ import {
   type ShownWord,
   type Spellings,
 } from './spellings.ts';
-import { loadDraft, loadShowTyped, loadSpellings, saveDraft, saveShowTyped, saveSpellings } from './storage.ts';
+import {
+  keepsDraft,
+  loadDraft,
+  loadShowTyped,
+  loadSpellings,
+  saveDraft,
+  saveShowTyped,
+  saveSpellings,
+} from './storage.ts';
 import { strings, type Language } from './strings.ts';
 
 /** A stretch of text on the page, with its position in the draft. */
@@ -310,7 +318,7 @@ function showLanguage(): void {
     'spellings-help': t.spellingsHelp,
     export: t.export,
     import: t.import,
-    private: t.private,
+    private: keepsDraft() ? t.private : `${t.private} ${t.textGoesAway}`,
     offline: t.offline,
     install: t.install,
     accuracy: t.accuracy,

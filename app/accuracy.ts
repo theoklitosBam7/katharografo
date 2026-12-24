@@ -13,17 +13,17 @@ const PAPER = 'https://aclanthology.org/2024.lrec-main.1330';
 const greek = {
   title: (wrong: number) => `${wrong} στις 100 λέξεις βγαίνουν λάθος`,
   intro: (messages: number) =>
-    `Δοκιμάσαμε την εφαρμογή σε ${messages} αληθινά μηνύματα, που τα έγραψαν στα ελληνικά και άνθρωποι. Ούτε αυτοί συμφωνούν πάντα μεταξύ τους, οπότε κανείς δεν φτάνει στο μηδέν.`,
+    `Δοκιμάσαμε την εφαρμογή σε ${messages} αληθινά μηνύματα σε greeklish, που τα μετέγραψαν στα ελληνικά και άνθρωποι. Ούτε αυτοί συμφωνούν πάντα μεταξύ τους, οπότε κανείς δεν φτάνει στο μηδέν.`,
   people: 'Δύο άνθρωποι, το ίδιο μήνυμα',
   differ: (count: number) => `${count} στις 100 λέξεις διαφέρουν`,
   app: 'Καθαρογράφω',
   oldApp: 'Η προηγούμενη εφαρμογή μας',
   wrong: (count: number) => `${count} στις 100 λάθος`,
-  redLine: (caught: number) => `Η κόκκινη γραμμή πιάνει ${caught} στα 100 λάθη`,
+  redLine: (caught: number) => `Η κόκκινη υπογράμμιση πιάνει ${caught} στα 100 λάθη`,
   redLineText: (marked: number) =>
-    `Η εφαρμογή βάζει κόκκινη γραμμή σε ${marked} στις 100 λέξεις, εκεί που δεν είναι σίγουρη. Τα άλλα λάθη δεν τα καταλαβαίνει, οπότε διάβασε το κείμενο πριν το στείλεις.`,
+    `Η εφαρμογή βάζει κόκκινη υπογράμμιση σε ${marked} στις 100 λέξεις, εκεί που δεν είναι σίγουρη. Τα άλλα λάθη δεν τα εντοπίζει, οπότε διάβασε το κείμενο πριν το στείλεις.`,
   mistakes: 'Τι λάθη κάνει',
-  mistakesText: 'Από κάθε 100 λάθη. Τα παραδείγματα είναι δικά μας, όχι από τα μηνύματα.',
+  mistakesText: 'Οι αριθμοί είναι στα 100 λάθη. Τα παραδείγματα είναι δικά μας, όχι από τα μηνύματα.',
   kinds: {
     spelling: 'Άλλη ελληνική λέξη ή ορθογραφία',
     latin: 'Λέξη που έμεινε με λατινικά γράμματα',
@@ -54,17 +54,17 @@ const greek = {
 const english: typeof greek = {
   title: wrong => `${wrong} in 100 words come out wrong`,
   intro: messages =>
-    `We tried the app on ${messages} real messages that people also wrote in Greek themselves. Those people do not always agree with each other, so nobody gets to zero.`,
+    `We tried the app on ${messages} real Greeklish messages that people also rewrote in Greek by hand. Those people do not always agree with each other, so nobody gets to zero.`,
   people: 'Two people, the same message',
   differ: count => `${count} in 100 words differ`,
   app: 'Katharografo',
   oldApp: 'Our previous app',
   wrong: count => `${count} in 100 wrong`,
-  redLine: caught => `The red line catches ${caught} in 100 mistakes`,
+  redLine: caught => `The red underline catches ${caught} in 100 mistakes`,
   redLineText: marked =>
-    `The app puts a red line under ${marked} in 100 words, where it is not sure. It does not notice the other mistakes, so read the text before you send it.`,
+    `The app puts a red underline on ${marked} in 100 words, where it is not sure. It does not notice the other mistakes, so read the text before you send it.`,
   mistakes: 'What it gets wrong',
-  mistakesText: 'Out of every 100 mistakes. The examples are our own, not from the messages.',
+  mistakesText: 'The numbers are out of every 100 mistakes. The examples are our own, not from the messages.',
   kinds: {
     spelling: 'Another Greek word or spelling',
     latin: 'A word that stayed in Latin letters',
