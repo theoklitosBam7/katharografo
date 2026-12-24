@@ -12,7 +12,7 @@
 
 **Dictionary.** elspell 0.9 by Steve Stavropoulos, based on earlier work by Evripidis Papakostas and others, as [LibreOffice ships it](https://github.com/LibreOffice/dictionaries/tree/8236765eb34de01083e0554c3ccafa6d8ff1ee18/el_GR). The author offers it under MPL 1.1, GPL 2.0 or LGPL 2.1, and we use it under MPL 1.1. His notice is in [elspell-README.txt](elspell-README.txt).
 
-We changed the file on 24 December 2026:
+Our changed version is [`dictionary.txt`](https://github.com/theoklitosBam7/katharografo/blob/main/data/dictionary.txt), available under MPL 1.1. We changed the file on 24 December 2026:
 
 - converted it from ISO 8859-7 to UTF-8
 - removed the first line, which held the number of words

@@ -206,9 +206,11 @@ function showLanguage(): void {
     accuracy: t.accuracy,
     credits: t.credits,
     'credit-dictionary': t.creditDictionary,
+    'credit-changed': t.creditChanged,
     'credit-counts': t.creditCounts,
     'credit-font': t.creditFont,
     licences: t.licences,
+    source: t.source,
   };
   for (const [id, text] of Object.entries(texts)) find(id).textContent = text;
   sheet.setAttribute('aria-label', t.sheet);

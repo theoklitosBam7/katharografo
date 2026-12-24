@@ -1,6 +1,6 @@
 # Katharografo
 
-Katharografo (καθαρογράφω, "I write the clean copy") turns Greeklish into Greek on your own device.
+Katharografo (καθαρογράφω, "I write the clean copy") turns Greeklish into Greek on your own device. Try it at [katharografo.bampouris.eu](https://katharografo.bampouris.eu/).
 
 ```
 thelo na pao sti thalassa   →   θέλω να πάω στη θάλασσα
@@ -65,6 +65,16 @@ pnpm dev
 | `pnpm sources`  | Downloads the texts for the language data, and the messages, to `.cache/` (about 1.5 GB)                       |
 | `pnpm run data` | Builds `data/` again. Needs the sources                                                                        |
 | `pnpm engine`   | Builds `engine/engine.wasm` again. Needs Blood and `wasm-ld`. `engine/package.blood` pins the version of Blood |
+
+## Deployment
+
+Cloudflare Pages builds each push to `main` and updates the website. Other branches get a preview address. The Pages project needs these settings:
+
+- Build command `pnpm build`.
+- Build output directory `dist`.
+- Environment variable `PNPM_VERSION`, for production and preview builds. Keep it equal to `packageManager` in `package.json`.
+
+Pages reads the Node version from `.node-version`. The build needs neither Blood nor the sources, because `engine/engine.wasm` and `data/` are in the repository.
 
 ## Licence
 

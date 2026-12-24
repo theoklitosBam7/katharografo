@@ -40,9 +40,11 @@ const greek = {
   accuracy: 'Πόσα λάθη κάνει;',
   credits: 'Πηγές και άδειες',
   creditDictionary: 'Λεξικό:',
+  creditChanged: 'Το αλλάξαμε: η δική μας έκδοση, με την ίδια άδεια',
   creditCounts: 'Συχνότητες λέξεων, μετρημένες σε:',
   creditFont: 'Γραμματοσειρά:',
   licences: 'Όλα τα κείμενα των αδειών',
+  source: 'Ο κώδικας στο GitHub',
 };
 
 const english: typeof greek = {
@@ -87,9 +89,11 @@ const english: typeof greek = {
   accuracy: 'How many mistakes does it make?',
   credits: 'Sources and licences',
   creditDictionary: 'Dictionary:',
+  creditChanged: 'We changed it: our version, under the same licence',
   creditCounts: 'Word counts, taken from:',
   creditFont: 'Font:',
   licences: 'Full licence texts',
+  source: 'Source code on GitHub',
 };
 
 export type Language = 'el' | 'en';
