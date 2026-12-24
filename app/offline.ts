@@ -1,4 +1,4 @@
-// The service worker, which keeps the app on the device, and the button that installs the app.
+// The service worker, which keeps the app on the device, the button that installs the app, and text from other apps.
 
 /** Chrome and Edge send this when the person can install the app. TypeScript does not know it. */
 interface InstallPromptEvent extends Event {
@@ -32,5 +32,20 @@ export async function keepOffline(): Promise<void> {
     find('offline').hidden = false;
   } catch (error) {
     console.warn('The app will not open without a connection.', error);
+  }
+}
+
+/** The text that another app shared, if it has just opened this page. It is there only once. */
+export async function takeSharedText(): Promise<string> {
+  if (!new URLSearchParams(location.search).has('shared')) return '';
+  history.replaceState(null, '', '/');
+  try {
+    const cache = await caches.open('shared');
+    const text = (await (await cache.match('/shared'))?.text()) ?? '';
+    await cache.delete('/shared');
+    return text;
+  } catch (error) {
+    console.warn('The shared text did not arrive.', error);
+    return '';
   }
 }

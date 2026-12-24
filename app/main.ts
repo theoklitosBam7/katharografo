@@ -3,7 +3,7 @@ import './style.css';
 import { rewrite, type Convert } from '../src/conversion.ts';
 import { emptyDraft, openRun, pickSpelling, replace, type Draft } from './draft.ts';
 import { loadConverter } from './load.ts';
-import { keepOffline, offerInstall } from './offline.ts';
+import { keepOffline, offerInstall, takeSharedText } from './offline.ts';
 import { startSettings } from './settings.ts';
 import licencesUrl from './packed/licences.txt?url';
 import {
@@ -559,6 +559,17 @@ importFile.onchange = async () => {
   filesStatus.textContent = strings[language].imported(changes.length);
 };
 
+/** Adds the text from another app below the text on the page. */
+async function addSharedText(): Promise<void> {
+  const shared = (await takeSharedText()).replace(/\r\n?/g, '\n').trim();
+  if (!shared) return;
+  keepForUndo();
+  const end = draft.text.length;
+  const added = (draft.text.trim() ? '\n\n' : '') + shared;
+  draft = openRun(replace(draft, end, end, added), end + added.length);
+  render();
+}
+
 async function start(): Promise<void> {
   loading = 'loading';
   showStatus();
@@ -581,4 +592,5 @@ startSettings(chosen => {
 // On a phone, this would open the keyboard before the person asks for it.
 if (matchMedia('(pointer: fine)').matches) typeAt(draft.to);
 offerInstall();
+void addSharedText();
 void start();

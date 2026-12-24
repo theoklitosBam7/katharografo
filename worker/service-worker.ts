@@ -36,6 +36,13 @@ async function answer(path: string, request: Request): Promise<Response> {
   return (await cache.match(path)) ?? fetch(request);
 }
 
+/** Keeps the text that another app shares for app/offline.ts, and opens the page. The text does not go to the server. */
+async function receiveShare(request: Request): Promise<Response> {
+  const text = (await request.formData()).get('text');
+  if (typeof text === 'string') await (await caches.open('shared')).put('/shared', new Response(text));
+  return Response.redirect('/?shared', 303);
+}
+
 self.addEventListener('install', event => event.waitUntil(storeAll()));
 self.addEventListener('activate', event => event.waitUntil(removeOldVersions()));
 self.addEventListener('fetch', event => {
@@ -43,6 +50,10 @@ self.addEventListener('fetch', event => {
   const { origin, pathname } = new URL(request.url);
   // The host serves /accuracy.html as /accuracy, and /index.html as /.
   const path = pathname.replace(/(?:index)?\.html$/, '');
+  if (request.method === 'POST' && origin === self.location.origin && path === '/share') {
+    event.respondWith(receiveShare(request));
+    return;
+  }
   if (request.method !== 'GET' || origin !== self.location.origin || !FILES.includes(path)) return;
   event.respondWith(answer(path, request));
 });
