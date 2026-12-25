@@ -1,7 +1,7 @@
 {
   "id": "/",
   "name": "Καθαρογράφω",
-  "short_name": "Καθαρογράφω",
+  "short_name": "Καθαρό",
   "description": "Γράψε greeklish και πάρε καθαρά ελληνικά, στη συσκευή σου.",
   "lang": "el",
   "start_url": "/",
