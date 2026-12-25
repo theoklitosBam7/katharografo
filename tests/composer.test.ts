@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import { emptyDraft, openRun, pickSpelling, replace } from '../app/draft.ts';
 import {
   applyChoices,
+  findSpellings,
   guessSpellings,
   readSpellings,
+  remember,
   toRemember,
   writeSpellings,
   type Spellings,
@@ -75,6 +77,21 @@ test('reads the spellings back from a file, also after an edit on Windows', () =
   ]);
   assert.deepEqual(readSpellings(writeSpellings(spellings)), spellings);
   assert.deepEqual(readSpellings('Spanoulhs=Σπανούλης\r\n\r\nnyork =  Νέα Υόρκη \r\n'), spellings);
+});
+
+test('finds spellings on either side, the newest first', () => {
+  const spellings: Spellings = new Map([
+    ['kwstas', 'Κώστας'],
+    ['spanoulhs', 'Σπανούλης'],
+    ['kwsths', 'Κωστής'],
+  ]);
+  const find = (letters: string) => findSpellings(spellings, letters).map(([typed]) => typed);
+  assert.deepEqual(find(''), ['kwsths', 'spanoulhs', 'kwstas']);
+  assert.deepEqual(find('ΚΩΣ'), ['kwsths', 'kwstas']);
+  assert.deepEqual(find('Noul'), ['spanoulhs']);
+  assert.deepEqual(find('xyz'), []);
+  remember(spellings, ['kwstas', 'Κωστάς']);
+  assert.deepEqual(find(''), ['kwstas', 'kwsths', 'spanoulhs']);
 });
 
 test('refuses a file that is not a list of spellings', () => {

@@ -91,9 +91,14 @@
       </section>
       <div class="below">
         <section class="spellings">
-          <h2 id="spellings-title" tabindex="-1"></h2>
+          <h2 id="spellings-title" tabindex="-1">
+            <span id="spellings-name"></span> <span class="count" id="spellings-count"></span>
+          </h2>
           <p id="spellings-help"></p>
+          <input id="spellings-search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" />
           <ul id="spellings"></ul>
+          <p id="spellings-none" role="status"></p>
+          <button id="spellings-more"></button>
           <div class="files">
             <button id="export"></button>
             <button id="import"></button>

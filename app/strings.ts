@@ -38,6 +38,10 @@ const greek = {
   spellings: 'Οι λέξεις μου',
   spellingsHelp:
     'Όταν διορθώνεις ένα όνομα ή μια σπάνια λέξη, η επιλογή σου μένει. Συχνές λέξεις όπως της και τις αλλάζουν μόνο εκεί που τις διορθώνεις.',
+  search: 'Βρες λέξη',
+  notFound: 'Δεν βρέθηκε λέξη.',
+  showAll: (count: number) => `Δείξε και τις ${count}`,
+  showNewest: 'Δείξε μόνο τις πιο πρόσφατες',
   forget: (typed: string, spelling: string) => `Ξέχασε ${typed} = ${spelling}`,
   export: 'Αποθήκευση σε αρχείο',
   import: 'Προσθήκη από αρχείο',
@@ -102,6 +106,10 @@ const english: typeof greek = {
   spellings: 'My words',
   spellingsHelp:
     'When you correct a name or a rare word, your choice stays. Everyday words such as της and τις change only where you correct them.',
+  search: 'Find a word',
+  notFound: 'No word found.',
+  showAll: count => `Show all ${count}`,
+  showNewest: 'Show only the newest',
   forget: (typed, spelling) => `Forget ${typed} = ${spelling}`,
   export: 'Save to a file',
   import: 'Add from a file',

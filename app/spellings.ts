@@ -39,6 +39,19 @@ export function toRemember(word: ShownWord, spelling: string, convert: Convert):
   return [typed, forms.find(form => form.toLowerCase() === spelling.toLowerCase()) ?? spelling];
 }
 
+/** Puts an entry last, also when the word had another spelling before, so that the newest entries are at the end. */
+export function remember(spellings: Spellings, [typed, spelling]: [string, string]): void {
+  spellings.delete(typed);
+  spellings.set(typed, spelling);
+}
+
+/** The entries with these letters on either side, the newest first. Accents and capitals do not count. */
+export function findSpellings(spellings: Spellings, letters: string): [string, string][] {
+  const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ς', 'σ');
+  const wanted = plain(letters.trim());
+  return [...spellings].reverse().filter(entry => entry.some(text => plain(text).includes(wanted)));
+}
+
 /** One entry on each line, as the page shows them, so that a person can read and edit the file. */
 export const writeSpellings = (spellings: Spellings): string =>
   [...spellings].map(([typed, spelling]) => `${typed} = ${spelling}\n`).join('');

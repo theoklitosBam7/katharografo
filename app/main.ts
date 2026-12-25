@@ -8,8 +8,10 @@ import { startSettings } from './settings.ts';
 import licencesUrl from './packed/licences.txt?url';
 import {
   applyChoices,
+  findSpellings,
   guessSpellings,
   readSpellings,
+  remember,
   toRemember,
   writeSpellings,
   type ShownWord,
@@ -54,6 +56,8 @@ const showTyped = find<HTMLInputElement>('show-typed');
 const undoButton = find<HTMLButtonElement>('undo');
 const clearButton = find<HTMLButtonElement>('clear');
 const checkButton = find<HTMLButtonElement>('check');
+const spellingsSearch = find<HTMLInputElement>('spellings-search');
+const moreButton = find<HTMLButtonElement>('spellings-more');
 const exportButton = find<HTMLButtonElement>('export');
 const importFile = find<HTMLInputElement>('import-file');
 const filesStatus = find('files-status');
@@ -61,6 +65,8 @@ const shareButton = find<HTMLButtonElement>('share');
 const copyButton = find<HTMLButtonElement>('copy');
 
 const MOST_UNDO_STEPS = 200;
+/** A longer list would push the rest of the page far down. */
+const NEWEST_SPELLINGS = 5;
 
 const EXAMPLES = [
   { typed: 'thelo na pao sti thalassa', note: 'greeklish' },
@@ -75,6 +81,7 @@ let convert: Convert = text => ({ text, words: [], questionMarks: [] });
 let loading: 'loading' | 'ready' | 'failed' = 'loading';
 let language: Language = 'el';
 let spellings = loadSpellings();
+let showsAllSpellings = false;
 let draft = loadDraft();
 const undoSteps: UndoStep[] = [];
 /** Whether the word in the input has changed since we opened it. One word is one undo step. */
@@ -284,8 +291,18 @@ function showSpellings(): void {
   const t = strings[language];
   filesStatus.textContent = '';
   exportButton.disabled = spellings.size === 0;
+  const isLong = spellings.size > NEWEST_SPELLINGS;
+  if (!isLong) spellingsSearch.value = '';
+  spellingsSearch.hidden = !isLong;
+  const isSearch = spellingsSearch.value.trim() !== '';
+  const found = findSpellings(spellings, spellingsSearch.value);
+  const shown = isSearch || showsAllSpellings ? found : found.slice(0, NEWEST_SPELLINGS);
+  find('spellings-count').textContent = spellings.size ? String(spellings.size) : '';
+  find('spellings-none').textContent = isSearch && !found.length ? t.notFound : '';
+  moreButton.hidden = !isLong || isSearch;
+  moreButton.textContent = showsAllSpellings ? t.showNewest : t.showAll(spellings.size);
   find('spellings').replaceChildren(
-    ...[...spellings].map(([typed, spelling]) => {
+    ...shown.map(([typed, spelling], index) => {
       const item = element('li', '', '');
       item.append(element('span', '', typed), element('span', '', spelling));
       const forget = element('button', 'forget', '×');
@@ -296,8 +313,10 @@ function showSpellings(): void {
         saveSpellings(spellings);
         showSpellings();
         render();
-        // The button is gone, so the focus needs a new place.
-        find('spellings-title').focus();
+        // The button is gone, so the focus goes to the one that took its place. The page must not move.
+        const buttons = document.querySelectorAll<HTMLButtonElement>('.forget');
+        const next = buttons[Math.min(index, buttons.length - 1)] ?? find('spellings-title');
+        next.focus({ preventScroll: true });
       };
       item.append(forget);
       return item;
@@ -314,7 +333,7 @@ function showLanguage(): void {
     check: t.check,
     'clear-label': t.clear,
     'share-label': t.share,
-    'spellings-title': t.spellings,
+    'spellings-name': t.spellings,
     'spellings-help': t.spellingsHelp,
     export: t.export,
     import: t.import,
@@ -339,6 +358,8 @@ function showLanguage(): void {
   sheet.setAttribute('aria-label', t.sheet);
   picker.setAttribute('aria-label', t.picker);
   input.setAttribute('aria-label', t.input);
+  spellingsSearch.placeholder = t.search;
+  spellingsSearch.setAttribute('aria-label', t.search);
   showSpellings();
   showExamples();
   render();
@@ -439,7 +460,7 @@ function choose(word: ShownWord, spelling: string): void {
   keepForUndo(entry ? { draft, spellings: new Map(spellings) } : { draft });
   draft = pickSpelling(draft, { start: word.start, typed: word.typed, spelling });
   if (entry) {
-    spellings.set(...entry);
+    remember(spellings, entry);
     saveSpellings(spellings);
     showSpellings();
   }
@@ -595,7 +616,7 @@ page.addEventListener('click', event => {
 
 document.addEventListener('keydown', event => {
   const { target } = event;
-  const inOtherField = target instanceof HTMLInputElement && target.type === 'text' && target !== input;
+  const inOtherField = target instanceof HTMLInputElement && /^(text|search)$/.test(target.type) && target !== input;
   if (event.key === 'z' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !inOtherField) {
     event.preventDefault();
     undo();
@@ -666,6 +687,13 @@ showTyped.onchange = () => {
 // The lines break at other words when the width changes or the font arrives.
 new ResizeObserver(showMarks).observe(textBox);
 document.fonts.addEventListener('loadingdone', showMarks);
+spellingsSearch.oninput = showSpellings;
+moreButton.onclick = () => {
+  showsAllSpellings = !showsAllSpellings;
+  showSpellings();
+  // The end of the short list can be far above the end of the long one.
+  if (!showsAllSpellings) moreButton.scrollIntoView({ block: 'nearest' });
+};
 exportButton.onclick = () => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([writeSpellings(spellings)], { type: 'text/plain' }));
@@ -688,7 +716,7 @@ importFile.onchange = async () => {
   const changes = [...added].filter(([typed, spelling]) => spellings.get(typed) !== spelling);
   if (changes.length) {
     keepForUndo({ draft, spellings: new Map(spellings) });
-    for (const entry of changes) spellings.set(...entry);
+    for (const entry of changes) remember(spellings, entry);
     saveSpellings(spellings);
     showSpellings();
     render();
