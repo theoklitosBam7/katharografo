@@ -40,11 +40,12 @@ const greek = {
     'Όταν διορθώνεις ένα όνομα ή μια σπάνια λέξη, η επιλογή σου μένει. Συχνές λέξεις όπως της και τις αλλάζουν μόνο εκεί που τις διορθώνεις.',
   search: 'Βρες λέξη',
   notFound: 'Δεν βρέθηκε λέξη.',
-  showAll: (count: number) => `Δείξε και τις ${count}`,
+  showMore: (count: number) => (count === 1 ? 'Δείξε άλλη 1' : `Δείξε άλλες ${count}`),
   showNewest: 'Δείξε μόνο τις πιο πρόσφατες',
   forget: (typed: string, spelling: string) => `Ξέχασε ${typed} = ${spelling}`,
-  export: 'Αποθήκευση σε αρχείο',
-  import: 'Προσθήκη από αρχείο',
+  files: 'Αρχείο με τις λέξεις μου',
+  export: 'Αποθήκευση',
+  import: 'Προσθήκη',
   imported: (count: number) =>
     count === 0
       ? 'Τις έχεις ήδη όλες.'
@@ -108,11 +109,12 @@ const english: typeof greek = {
     'When you correct a name or a rare word, your choice stays. Everyday words such as της and τις change only where you correct them.',
   search: 'Find a word',
   notFound: 'No word found.',
-  showAll: count => `Show all ${count}`,
+  showMore: count => `Show ${count} more`,
   showNewest: 'Show only the newest',
   forget: (typed, spelling) => `Forget ${typed} = ${spelling}`,
-  export: 'Save to a file',
-  import: 'Add from a file',
+  files: 'File with my words',
+  export: 'Save',
+  import: 'Add',
   imported: count =>
     count === 0
       ? 'You already have all of them.'

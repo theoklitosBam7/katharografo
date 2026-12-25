@@ -67,6 +67,7 @@ const copyButton = find<HTMLButtonElement>('copy');
 const MOST_UNDO_STEPS = 200;
 /** A longer list would push the rest of the page far down. */
 const NEWEST_SPELLINGS = 5;
+const MORE_SPELLINGS = 20;
 
 const EXAMPLES = [
   { typed: 'thelo na pao sti thalassa', note: 'greeklish' },
@@ -81,7 +82,7 @@ let convert: Convert = text => ({ text, words: [], questionMarks: [] });
 let loading: 'loading' | 'ready' | 'failed' = 'loading';
 let language: Language = 'el';
 let spellings = loadSpellings();
-let showsAllSpellings = false;
+let mostShownSpellings = NEWEST_SPELLINGS;
 let draft = loadDraft();
 const undoSteps: UndoStep[] = [];
 /** Whether the word in the input has changed since we opened it. One word is one undo step. */
@@ -296,11 +297,12 @@ function showSpellings(): void {
   spellingsSearch.hidden = !isLong;
   const isSearch = spellingsSearch.value.trim() !== '';
   const found = findSpellings(spellings, spellingsSearch.value);
-  const shown = isSearch || showsAllSpellings ? found : found.slice(0, NEWEST_SPELLINGS);
+  const shown = found.slice(0, mostShownSpellings);
+  const left = found.length - shown.length;
   find('spellings-count').textContent = spellings.size ? String(spellings.size) : '';
   find('spellings-none').textContent = isSearch && !found.length ? t.notFound : '';
-  moreButton.hidden = !isLong || isSearch;
-  moreButton.textContent = showsAllSpellings ? t.showNewest : t.showAll(spellings.size);
+  moreButton.hidden = left === 0 && (isSearch || !isLong);
+  moreButton.textContent = left ? t.showMore(Math.min(left, MORE_SPELLINGS)) : t.showNewest;
   find('spellings').replaceChildren(
     ...shown.map(([typed, spelling], index) => {
       const item = element('li', '', '');
@@ -335,6 +337,7 @@ function showLanguage(): void {
     'share-label': t.share,
     'spellings-name': t.spellings,
     'spellings-help': t.spellingsHelp,
+    'files-title': t.files,
     export: t.export,
     import: t.import,
     private: keepsDraft() ? t.private : `${t.private} ${t.textGoesAway}`,
@@ -687,12 +690,18 @@ showTyped.onchange = () => {
 // The lines break at other words when the width changes or the font arrives.
 new ResizeObserver(showMarks).observe(textBox);
 document.fonts.addEventListener('loadingdone', showMarks);
-spellingsSearch.oninput = showSpellings;
+spellingsSearch.oninput = () => {
+  mostShownSpellings = spellingsSearch.value.trim() ? MORE_SPELLINGS : NEWEST_SPELLINGS;
+  showSpellings();
+};
 moreButton.onclick = () => {
-  showsAllSpellings = !showsAllSpellings;
+  const isAllShown = document.querySelectorAll('#spellings li').length === spellings.size;
+  mostShownSpellings = isAllShown ? NEWEST_SPELLINGS : mostShownSpellings + MORE_SPELLINGS;
   showSpellings();
   // The end of the short list can be far above the end of the long one.
-  if (!showsAllSpellings) moreButton.scrollIntoView({ block: 'nearest' });
+  if (isAllShown) moreButton.scrollIntoView({ block: 'nearest' });
+  // After the last words of a search, the button is gone, so the focus needs a new place.
+  if (moreButton.hidden) find('spellings-title').focus({ preventScroll: true });
 };
 exportButton.onclick = () => {
   const link = document.createElement('a');
