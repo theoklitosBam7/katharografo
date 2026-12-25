@@ -35,6 +35,7 @@ const greek = {
   mark: ';',
   markHelp: 'Έλεγξε αυτή τη γραμμή',
   remembered: (typed: string, spelling: string) => `Από εδώ και πέρα: ${typed} = ${spelling}`,
+  rememberedForNow: (typed: string, spelling: string) => `Μόνο μέχρι να κλείσεις τη σελίδα: ${typed} = ${spelling}`,
   spellings: 'Οι λέξεις μου',
   spellingsHelp:
     'Όταν διορθώνεις ένα όνομα ή μια σπάνια λέξη, η επιλογή σου μένει. Συχνές λέξεις όπως της και τις αλλάζουν μόνο εκεί που τις διορθώνεις.',
@@ -43,6 +44,8 @@ const greek = {
   showMore: (count: number) => (count === 1 ? 'Δείξε άλλη 1' : `Δείξε άλλες ${count}`),
   showNewest: 'Δείξε μόνο τις πιο πρόσφατες',
   forget: (typed: string, spelling: string) => `Ξέχασε ${typed} = ${spelling}`,
+  unsaved:
+    'Ο browser δεν αποθήκευσε τις τελευταίες αλλαγές. Πάτησε «Αποθήκευση» για να κρατήσεις τις λέξεις σου σε αρχείο.',
   files: 'Αρχείο με τις λέξεις μου',
   export: 'Αποθήκευση',
   import: 'Προσθήκη',
@@ -104,6 +107,7 @@ const english: typeof greek = {
   mark: '?',
   markHelp: 'Check this line',
   remembered: (typed, spelling) => `From now on: ${typed} = ${spelling}`,
+  rememberedForNow: (typed, spelling) => `Only until you close the page: ${typed} = ${spelling}`,
   spellings: 'My words',
   spellingsHelp:
     'When you correct a name or a rare word, your choice stays. Everyday words such as της and τις change only where you correct them.',
@@ -112,6 +116,7 @@ const english: typeof greek = {
   showMore: count => `Show ${count} more`,
   showNewest: 'Show only the newest',
   forget: (typed, spelling) => `Forget ${typed} = ${spelling}`,
+  unsaved: 'The browser did not save the latest changes. Press “Save” to keep your words in a file.',
   files: 'File with my words',
   export: 'Save',
   import: 'Add',

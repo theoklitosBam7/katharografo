@@ -740,6 +740,11 @@ body > header,
   margin-top: 1rem;
 }
 
+#spellings-unsaved:not(:empty) {
+  margin-top: 1rem;
+  color: var(--red);
+}
+
 .files {
   display: flex;
   flex-wrap: wrap;

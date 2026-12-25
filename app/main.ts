@@ -83,6 +83,7 @@ let loading: 'loading' | 'ready' | 'failed' = 'loading';
 let language: Language = 'el';
 let spellings = loadSpellings();
 let mostShownSpellings = NEWEST_SPELLINGS;
+let areSpellingsSaved = true;
 let draft = loadDraft();
 const undoSteps: UndoStep[] = [];
 /** Whether the word in the input has changed since we opened it. One word is one undo step. */
@@ -301,6 +302,7 @@ function showSpellings(): void {
   const left = found.length - shown.length;
   find('spellings-count').textContent = spellings.size ? String(spellings.size) : '';
   find('spellings-none').textContent = isSearch && !found.length ? t.notFound : '';
+  find('spellings-unsaved').textContent = areSpellingsSaved || !spellings.size ? '' : t.unsaved;
   moreButton.hidden = left === 0 && (isSearch || !isLong);
   moreButton.textContent = left ? t.showMore(Math.min(left, MORE_SPELLINGS)) : t.showNewest;
   find('spellings').replaceChildren(
@@ -312,7 +314,7 @@ function showSpellings(): void {
       forget.onclick = () => {
         keepForUndo({ draft, spellings: new Map(spellings) });
         spellings.delete(typed);
-        saveSpellings(spellings);
+        areSpellingsSaved = saveSpellings(spellings);
         showSpellings();
         render();
         // The button is gone, so the focus goes to the one that took its place. The page must not move.
@@ -400,7 +402,7 @@ function undo(): void {
   draft = previous.draft;
   if (previous.spellings) {
     spellings = previous.spellings;
-    saveSpellings(spellings);
+    areSpellingsSaved = saveSpellings(spellings);
     showSpellings();
   }
   if (opensNoKeyboard || isTyping()) typeAt(draft.to);
@@ -464,14 +466,14 @@ function choose(word: ShownWord, spelling: string): void {
   draft = pickSpelling(draft, { start: word.start, typed: word.typed, spelling });
   if (entry) {
     remember(spellings, entry);
-    saveSpellings(spellings);
+    areSpellingsSaved = saveSpellings(spellings);
     showSpellings();
   }
   render();
   const next = checking ? nextDoubtful(word.start) : undefined;
   if (next) openPicker(next);
   else typeAt(draft.to);
-  if (entry) showStatus(t.remembered(...entry));
+  if (entry) showStatus((areSpellingsSaved ? t.remembered : t.rememberedForNow)(...entry));
 }
 
 function openPicker(word: ShownWord): void {
@@ -726,7 +728,7 @@ importFile.onchange = async () => {
   if (changes.length) {
     keepForUndo({ draft, spellings: new Map(spellings) });
     for (const entry of changes) remember(spellings, entry);
-    saveSpellings(spellings);
+    areSpellingsSaved = saveSpellings(spellings);
     showSpellings();
     render();
   }
