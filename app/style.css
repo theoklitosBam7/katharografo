@@ -1000,16 +1000,21 @@ body > header,
   }
 
   .actions {
-    flex: 1;
+    flex: 1 0 100%;
     flex-wrap: wrap;
+    gap: 0.5rem 0;
   }
 
   .tool {
     padding: 0 0.5rem;
   }
 
+  /* It fills the rest of the row, or a row of its own on the narrowest phones. "Copied" is longer than "Copy", but the
+     button must not move, so its width does not come from its text. */
   .actions .primary {
-    margin-left: auto;
+    flex: 1 0 7rem;
+    padding-inline: 0.25rem;
+    margin-left: 0;
   }
 
   .spellings {
@@ -1029,6 +1034,11 @@ body > header,
 
   .settings {
     flex-direction: row;
+    align-self: stretch;
+  }
+
+  .choice {
+    flex: auto;
   }
 
   .examples button {
